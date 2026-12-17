@@ -276,16 +276,56 @@ file-sizes:
         ! -path './target/*' ! -path './www/generated/*' \
         -exec wc -l {} + | sort -rn | head -20
 
-[doc("Tag a release and push (usage: just release 0.1.0)")]
+# A release tag names a COMMIT, so every check below reads what the tag will
+# actually point to rather than the working tree. The failure this closes:
+# `just release 0.16.0` once ran with the version bump still uncommitted, saw
+# the bumped Cargo.toml in the worktree, tagged a HEAD whose Cargo.toml said
+# 0.15.1, and pushed the tag. The Release workflow refused it, and the bump
+# stayed behind. A dirty tree, a version the commit does not carry, a
+# CHANGELOG without the section, or a HEAD origin/main does not have are all
+# refused before `just check` spends anything on the release.
+[doc("Tag the pushed main tip and push the tag (usage: just release 0.1.0)")]
 [group("workflow")]
 [script]
 release VERSION:
     set -eo pipefail
-    cargo_version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-    if [ "{{ VERSION }}" != "$cargo_version" ]; then
-        echo "error: requested v{{ VERSION }} but Cargo.toml is $cargo_version; bump Cargo.toml first" >&2
-        exit 1
+    version="{{ VERSION }}"
+    tag="v$version"
+    fail() { echo "error: $*" >&2; exit 1; }
+
+    if [ -n "$(git status --porcelain)" ]; then
+        git status --short >&2
+        fail "working tree is dirty; commit and push everything the tag should contain first"
     fi
+
+    cargo_version=$(git show HEAD:Cargo.toml | sed -n 's/^version = "\(.*\)"/\1/p' | head -1)
+    if [ "$version" != "$cargo_version" ]; then
+        fail "requested $tag but HEAD's Cargo.toml is $cargo_version; bump and commit Cargo.toml first"
+    fi
+
+    if ! git show HEAD:CHANGELOG.md | grep -Fq "## [$version]"; then
+        fail "HEAD's CHANGELOG.md has no '## [$version]' section; date and commit the changelog first"
+    fi
+
+    if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+        fail "tag $tag already exists locally; delete it first if it is wrong"
+    fi
+    remote_tag=$(git ls-remote --tags origin "refs/tags/$tag")
+    if [ -n "$remote_tag" ]; then
+        fail "tag $tag already exists on origin; delete it first if it is wrong"
+    fi
+
+    head=$(git rev-parse HEAD)
+    remote_main=$(git ls-remote --heads origin refs/heads/main | cut -f1)
+    if [ "$head" != "$remote_main" ]; then
+        fail "HEAD ($head) is not origin/main ($remote_main); push main first"
+    fi
+
     just check
-    git tag -a "v{{ VERSION }}" -m "v{{ VERSION }}"
-    git push origin "v{{ VERSION }}"
+
+    if [ "$(git rev-parse HEAD)" != "$head" ] || [ -n "$(git status --porcelain)" ]; then
+        fail "just check changed HEAD or the working tree; refusing to tag a different tree"
+    fi
+
+    git tag -a "$tag" -m "$tag"
+    git push origin "$tag"

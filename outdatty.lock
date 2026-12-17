@@ -3,15 +3,15 @@ algorithm: blake3
 groups:
   binary-size:
     source:
-      Cargo.lock: 77f3c45d99d0a2c6835e55c3e71c07d661d3f35b8fbe6ab23facb86a987dbbc3
-      Cargo.toml: 60b53ad2894afe93d3c20be74c3be3913a0fa41ad9f4944aed695cb07d0cfd39
+      Cargo.lock: 21a25542e3d8da81348f212ac00fd6e50f58257aff80eb1517e615eb7807d235
+      Cargo.toml: 6808ee474c12f0c75321cc526df8b0b013e51d397a6264dbb6f5b312ebfa94b4
     dependents:
       www/sizes.yaml: f10ea58e18fbf03b67fc551b02b92f294e394ef6ac39b0327ec56bd83e0dea0b
   cli-prose:
     source:
       src/main.rs: cee4a48032d948317259b0ef310ee6e50bc1208795b188bae7ad60eb10cfccde
     dependents:
-      www/utils/cli-notes.typ: 30889d551eeb30d5626381e230547f7c5ba3971f9f43966c9980aac045faffa3
+      www/utils/cli-notes.typ: b7439d7ea6a96192588d951c3f3d7b82030c7df4c1d15e444122ad85d1b981a5
       www/utils/exit-code-notes.typ: 0bdc0f2a33b17425a262bcc0724f932e545d08cfe04c1261ef5e1acb8b561b6c
   dev-shell:
     source:
@@ -38,7 +38,7 @@ groups:
   gates:
     source:
       .just/docs.just: 33f2bc625feeb0bb01999c92fe387e373c7c1309995c4207838fbfd2b0f13e6f
-      Justfile: 359a1e5bcbc65a034985160733d1ffe71e6a0b7f69209f20c60ef8bd1fff5d8b
+      Justfile: 0a3b9b30d3490ea23a082278704672591899a7d3fb61fa38c4ee95489a245b91
     dependents:
       .mmz/conf.d/10-rust.yaml: ce20bfa2f797b8a8d3d4c471e1dd0ea4ad3897fb2f31e676d1a090f53824d41e
       .mmz/conf.d/20-docs.yaml: 50466bfd7cce63c4eb70363c1fff34ca4de361dfae25effec61701f2c9633768
@@ -61,9 +61,9 @@ groups:
       src/schema.rs: 9c410b09548146beb3fd7f289a9ee4f49f8e67b7fd6108faf2ee3dc0a17fc437
   release-notes:
     source:
-      Cargo.toml: 60b53ad2894afe93d3c20be74c3be3913a0fa41ad9f4944aed695cb07d0cfd39
+      Cargo.toml: 6808ee474c12f0c75321cc526df8b0b013e51d397a6264dbb6f5b312ebfa94b4
     dependents:
-      CHANGELOG.md: 9a3b6fa5bbd881c4a8fb56e7ba4c252d48d3ac7567e3c9de89cd169ccbc32aa0
+      CHANGELOG.md: 7c184cf44a5468f88a358169661bdd9ae11bf35dc134d3fb1194a1cf7342500f
   status-schema:
     source:
       src/status.rs: 9bbfb37d0f75a28440410506e7c80792171f55ac5fbe75bb3a6a48f9e927e426
