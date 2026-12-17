@@ -3,8 +3,8 @@ algorithm: blake3
 groups:
   binary-size:
     source:
-      Cargo.lock: 21a25542e3d8da81348f212ac00fd6e50f58257aff80eb1517e615eb7807d235
-      Cargo.toml: 6808ee474c12f0c75321cc526df8b0b013e51d397a6264dbb6f5b312ebfa94b4
+      Cargo.lock: d3ecff905714026f077e1c4c53b0b01b5ee88f58a3ee2acc7d4e35fc6c95004b
+      Cargo.toml: 3646e73db78894314652cecce6e57cfd224315e8dce7609972b3cea345435597
     dependents:
       www/sizes.yaml: f10ea58e18fbf03b67fc551b02b92f294e394ef6ac39b0327ec56bd83e0dea0b
   cli-prose:
@@ -65,9 +65,9 @@ groups:
       src/schema.rs: 9c044f0e2149351d2ee8e07038999e50dcdc75935f776656a4bf7b100feb2488
   release-notes:
     source:
-      Cargo.toml: 6808ee474c12f0c75321cc526df8b0b013e51d397a6264dbb6f5b312ebfa94b4
+      Cargo.toml: 3646e73db78894314652cecce6e57cfd224315e8dce7609972b3cea345435597
     dependents:
-      CHANGELOG.md: beb9c96628921e96915c866ddb6daee955b7a3dc8b0635af0abb5ae6027c45af
+      CHANGELOG.md: 087481352ff5fdf95e69db746ab46ac62b3da4c8de55309841c2392deb3cd063
   status-schema:
     source:
       src/status.rs: 9bbfb37d0f75a28440410506e7c80792171f55ac5fbe75bb3a6a48f9e927e426
