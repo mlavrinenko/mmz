@@ -46,30 +46,32 @@ probes:
   changelog-tags:
     run: git tag --list 'v*' --merged HEAD --sort=refname --format='%(refname:short) %(objectname) %(*objectname)'
 
-  # The size and drift gates in this file run a qahq binary and nothing else —
-  # linecop and outdatty are `qahq.packages.<system>` in flake.nix, so one node
-  # pins both. (The third gate here, check-changelog-history, runs git and
-  # names `nixpkgs-tools` instead; see its rule below.)
+  # The size, drift and task gates each run a verdict binary from a direct dev
+  # input — linecop, outdatty and mindtape's `mt` — pinned by its own node in
+  # nix/dev/flake.lock. (The fourth gate here, check-changelog-history, runs
+  # git and names `nixpkgs-tools` instead; see its rule below.)
   # Read ../conf.d/10-rust.yaml's `nixpkgs-tools` block before copying this
-  # shape: it is the same three lines, and it is not the same guarantee. qahq is
-  # a direct flake input, so this node moves when and only when the binaries do
-  # — exact. `nixpkgs-tools` selects the one `nixpkgs` node that dozens of
-  # unrelated packages arrive through, so it over-busts by construction. From
-  # `inputs:` the two are indistinguishable.
+  # shape: it is the same three lines, and it is not the same guarantee. Each of
+  # these inputs has a node of its own in nix/dev/flake.lock, so it moves when
+  # and only when that binary does — exact. `nixpkgs-tools` selects the one
+  # `nixpkgs` node that dozens of unrelated packages arrive through in the root
+  # flake.lock, so it over-busts by construction. From `inputs:` the probes are
+  # indistinguishable, and so are the two lockfile paths until you read `file:`.
   #
-  # The payoff of splitting them is visible right here: neither the size nor the
-  # drift rule names `nixpkgs-tools`, so `nix flake update nixpkgs` no longer
-  # re-runs them. Under the whole-file flake.lock these two busted on every
-  # input in the repo.
+  # The payoff of splitting them is visible right here: none of these rules
+  # names `nixpkgs-tools`, so `nix flake update nixpkgs` no longer re-runs them.
+  # Under the whole-file flake.lock they busted on every input in the repo, and
+  # each tool input still busts only its own rule.
   #
-  # Both recipes are nonetheless *launched* by `just`, which comes out of
+  # These recipes are nonetheless *launched* by `just`, which comes out of
   # nixpkgs — so why is `nixpkgs-tools` absent? Because the rule this manifest
   # applies is: declare the tool that produces the VERDICT, not the launcher
   # that invokes it. linecop decides whether a file is too long; outdatty
-  # decides whether a dependent drifted; `just` only shells out to them. That
-  # reading is applied uniformly — no gate anywhere declares `just` as a tool,
-  # and the Rust gates name `nixpkgs-tools` for cargo, clippy and rustfmt
-  # rather than for the launcher they share with these two.
+  # decides whether a dependent drifted; mindtape decides whether the task file
+  # is valid; `just` only shells out to them. That reading is applied uniformly —
+  # no gate anywhere declares `just` as a tool, and the Rust gates name
+  # `nixpkgs-tools` for cargo, clippy and rustfmt rather than for the launcher
+  # they share with these three.
   #
   # The alternative — every gate names `nixpkgs-tools` because every recipe is
   # run by `just` — is defensible and was considered. It was rejected because
@@ -77,9 +79,15 @@ probes:
   # whole-file `flake.lock` again under a longer name. If a `just` upgrade ever
   # does change a gate's outcome without changing its dumped recipe body, this
   # is the decision to revisit; it is one probe name away.
-  qahq-tools:
-    file: flake.lock
-    json: '.nodes["qahq"]["locked"]["narHash"]'
+  linecop-tools:
+    file: nix/dev/flake.lock
+    json: '.nodes["linecop"]["locked"]["narHash"]'
+  outdatty-tools:
+    file: nix/dev/flake.lock
+    json: '.nodes["outdatty"]["locked"]["narHash"]'
+  mindtape-tools:
+    file: nix/dev/flake.lock
+    json: '.nodes["mindtape"]["locked"]["narHash"]'
 
 commands:
   # linecop walks the whole tree, so this one is deliberately broad. Its scopes are
@@ -96,7 +104,7 @@ commands:
         docs-md-out,
         linecop-config,
         recipe-check-file-size,
-        qahq-tools,
+        linecop-tools,
       ]
     tags: [gate]
 
@@ -109,7 +117,7 @@ commands:
         docs-md-out,
         outdatty-config,
         recipe-outdatty-check,
-        qahq-tools,
+        outdatty-tools,
       ]
     tags: [gate]
 
@@ -118,11 +126,12 @@ commands:
   # every other rule in this file must leave it fresh — the whole reason a
   # history check is cheap enough to sit in `just check` at all.
   #
-  # `nixpkgs-tools` rather than `qahq-tools`: git is the tool that produces this
-  # verdict (`git show <tag>:CHANGELOG.md` is the comparison), and git comes out
-  # of nixpkgs through the dev shell, so the proxy is the right pin. It
-  # over-busts, which for a gate that runs in well under a second is a cost
-  # worth nothing. `gate-scripts` covers the script holding the logic.
+  # `nixpkgs-tools` rather than a verdict-tool probe: git is the tool that
+  # produces this verdict (`git show <tag>:CHANGELOG.md` is the comparison), and
+  # git comes out of nixpkgs through the dev shell, so the root lockfile's proxy
+  # is the right pin. It over-busts, which for a gate that runs in well under a
+  # second is a cost worth nothing. `gate-scripts` covers the script holding the
+  # logic.
   - name: just check-changelog-history
     inputs:
       [
@@ -135,7 +144,8 @@ commands:
     tags: [gate]
 
   # `mt` reads the backlog and the config, and nothing under src/. It comes
-  # from qahq, so `qahq-tools` pins the binary that gives the verdict.
+  # from the published `mindtape` dev input, so `mindtape-tools` pins the
+  # binary that gives the verdict.
   - name: just check-tasks
-    inputs: [tasks, recipe-check-tasks, qahq-tools]
+    inputs: [tasks, recipe-check-tasks, mindtape-tools]
     tags: [gate]

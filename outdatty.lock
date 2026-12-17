@@ -18,9 +18,13 @@ groups:
       .config/wt.toml: 326ece11a99b6e0e03333d52732862c0390a4afb9678bf99c8e63756c25b5d85
       .githooks/commit-msg: 52ae1cfbff9834222334c9975c5df2eb8e2117e7e8aa827ea7f3da31a8a104e5
       .githooks/pre-commit: 6a1f231f8e872b3c3531ffe500900f431117047712b765e06bae9efcee7df5e4
-      flake.nix: 0a4f53fb31bcad36afa4219cba63db00061b39aa35a89ed6278f007c8304798c
+      flake.lock: 7f70f470ccd43fc18b28cc3b966239803a7495a0e8bbb4149cb18e1145d04469
+      flake.nix: 9e1462e4cacb9b69c7fe49d319da1d332ee6eed9be309fd13a48a3d87fe6de60
+      nix/dev/flake.lock: c2bf5daf1f63728f67fcf9237ef2a2b653a73ba1acba51b051109515c9b971d3
+      nix/dev/flake.nix: a3a0bd7b0110c3a205622de054cbbf3b26186eccbd7cf7b1a6378489b2aa8a5b
+      nix/dev/shell.nix: c7c82c0adfb172567776aaf26ae2de5cd5b0da819bd4f626d4c4c24d8e956a34
     dependents:
-      docs/src/contributing.typ: 6d224a1e991cedbd99a32d30afe56064ef51af94312893950370ac5544d698ec
+      docs/src/contributing.typ: 3b57e5707aeba04312dcc5ab0cc7d09b56a5f62d71aac52f8a6cf36e75b9f779
       docs/src/contributing/worktrees.typ: e45d3231ab7eb6cb4d56ffffa43c4fcdd7ce706a514fc98a6a8e1b6e76c5a954
   docs-pipeline:
     source:
@@ -40,11 +44,11 @@ groups:
       .just/docs.just: 33f2bc625feeb0bb01999c92fe387e373c7c1309995c4207838fbfd2b0f13e6f
       Justfile: 0a3b9b30d3490ea23a082278704672591899a7d3fb61fa38c4ee95489a245b91
     dependents:
-      .mmz/conf.d/10-rust.yaml: ce20bfa2f797b8a8d3d4c471e1dd0ea4ad3897fb2f31e676d1a090f53824d41e
-      .mmz/conf.d/20-docs.yaml: 50466bfd7cce63c4eb70363c1fff34ca4de361dfae25effec61701f2c9633768
-      .mmz/conf.d/30-repo.yaml: c98f772cf6c94f0eb0e532f3380a6c26252b66262c178e4ea144c5c2108b8409
-      docs/src/contributing/gates.typ: 448f4dafc2045765681fb48adbc83a28829789e19b2a404027a3244a708ec9e2
-      www/utils/gate-notes.typ: 7e0ba516cccac49e440c3d8b0504faed1dfebe7cf11cdbfacc31bc0c4452500a
+      .mmz/conf.d/10-rust.yaml: 10985e2f85c709d435976c68f15ecabd97b6be13c7a79a48cccb7fa4ee657f2a
+      .mmz/conf.d/20-docs.yaml: 9a8b104aea4f5ba4db8547defc05e31ece5a9258545f6b7157f47d77cb1b68c2
+      .mmz/conf.d/30-repo.yaml: 02429292a474e34248cfbcf7185814a2706f201892e9102326d44073d5177432
+      docs/src/contributing/gates.typ: 4cc1db06c8b7364715d56154c75c0df9358778459fbb871ae1f6694207202ba6
+      www/utils/gate-notes.typ: 2c4fa136bcb166e5c6cd61c0606cff78764321478bd37d757b15c65f55605239
   manifest-prose:
     source:
       schema/mmz.schema.json: d804fd98424c0e5058584943789f8054daff7156d7fd7e693a9729635bbb7074

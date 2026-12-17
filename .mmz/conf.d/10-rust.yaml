@@ -15,10 +15,10 @@ scopes:
   # toolchain pin. rust-toolchain.toml is a file cargo genuinely reads, so it
   # belongs in a scope; flake.lock used to sit here beside it and no longer
   # does. It was never a file these gates read — it stood in for the BINARIES
-  # the dev shell selects, and a whole-file hash of it conflates a hundred
-  # nodes, so bumping nixpkgs-lib busted clippy exactly as bumping qahq did.
-  # The `*-tools` probes below name the one node each gate's tools come out of
-  # instead.
+  # the dev shell selects, and a whole-file hash of it conflates unrelated
+  # inputs, so bumping nixpkgs-lib busted clippy exactly as bumping a tool flake
+  # did. The `*-tools` probes below name the one node each gate's tools come out
+  # of instead.
   rust:
     [
       "src/**/*.rs",
@@ -75,39 +75,40 @@ probes:
   # A gate rule declares what its recipe READS and what its recipe IS. Neither
   # says which binaries ran it, so a `nix flake update` used to leave a recorded
   # pass looking current after the compiler that earned it stopped existing.
-  # `nixpkgs-tools`, `qahq-tools` (../conf.d/30-repo.yaml) and `tola-tools`
-  # (../conf.d/20-docs.yaml) are that missing declaration, one probe per flake
-  # input the dev shell draws binaries from.
+  # `nixpkgs-tools` (this file), `linecop-tools`, `outdatty-tools` and
+  # `mindtape-tools` (../conf.d/30-repo.yaml), and `tola-tools`
+  # (../conf.d/20-docs.yaml) are that missing declaration, one probe per dev
+  # flake input whose binary decides a gate's verdict.
   #
-  # All three are `file:` + `json:` probes, so they cost NO process at all —
-  # mmz reads flake.lock and selects out of it in-process. That matters because
+  # All of them are `file:` + `json:` probes, so they cost NO process at all —
+  # mmz reads the lockfile and selects out of it in-process. That matters because
   # a bare `mmz --is-fresh` gates every rule at once; a `--version` spelling
   # would add one spawn per tool per invocation to buy a coarser answer, since
   # a rebuild at an unchanged version still moves a narHash and does not move a
   # version string.
   #
   # THE TWO SPELLINGS ARE NOT THE SAME MECHANISM, and they look identical from
-  # `inputs:` — a rule names `qahq-tools` exactly the way it names
+  # `inputs:` — a rule names `linecop-tools` exactly the way it names
   # `nixpkgs-tools`, and nothing at the call site says one is exact and the
   # other is a proxy. Which one a tool gets is decided by where the tool comes
-  # from in flake.nix, not by preference:
+  # from in the flake, not by preference:
   #
   #   - A tool that is its OWN flake input has a node of its own, and that
-  #     node's narHash moves when and only when the binaries move. qahq
-  #     supplies cargo-crap, ejectest, linecop and outdatty; tola supplies
-  #     tola. For these the probe is exact.
+  #     node's narHash moves when and only when the binaries move. The dev
+  #     inputs in nix/dev/flake.nix supply cargo-crap (cargo-crap-nix),
+  #     ejectest, linecop, mindtape, outdatty and tola, whose nodes live in
+  #     nix/dev/flake.lock. For these the probe is exact.
   #   - A tool that comes out of nixpkgs has no node of its own. rustc, cargo,
   #     clippy, rustfmt, cargo-machete, jq, yq, just, typst, typstyle, tinymist
   #     (for typlite), pagefind and util-linux all arrive through the single
-  #     `nixpkgs` node, so `nixpkgs-tools` moves on every nixpkgs bump whether
-  #     or not the tool in question changed. That is a proxy, and it
-  #     over-busts. It is still strictly finer than the whole-file flake.lock
-  #     it replaces, because it does not move when qahq or tola do — which is
-  #     the churn the old spelling actually charged for.
+  #     `nixpkgs` node in the root flake.lock, so `nixpkgs-tools` moves on every
+  #     nixpkgs bump whether or not the tool in question changed. That is a
+  #     proxy, and it over-busts. It is still strictly finer than the whole-file
+  #     flake.lock it replaces, because it does not move when a tool input does.
   #
-  # There is no fenix or rust-overlay here: fenix appears in flake.lock only as
-  # a transitive input of qahq and tola, so selecting it would track a
-  # toolchain this repo's gates never run.
+  # There is no fenix or rust-overlay here: both appear only as transitive
+  # inputs of tool flakes in nix/dev/flake.lock, so selecting them would track
+  # toolchains this repo's gates never run.
   #
   # A selector that resolves to `null` or to nothing is a hard probe failure
   # (exit 6), not a silently-empty digest — so a renamed or removed input fails
@@ -146,7 +147,7 @@ commands:
     inputs: [rust, fixture, recipe-test, nixpkgs-tools]
     tags: [gate]
 
-  # cargo-machete comes from the dev shell (flake.nix), not from anything
+  # cargo-machete comes from the dev shell (nix/dev/shell.nix), not from anything
   # `manifests` names, so a bump that changes which cargo-machete runs must bust
   # this or the recorded pass outlives the binary that produced it. That is what
   # `nixpkgs-tools` is doing here — and it is the whole rule's toolchain

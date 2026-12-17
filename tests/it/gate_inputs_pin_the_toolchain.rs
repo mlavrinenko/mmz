@@ -18,21 +18,25 @@
 //! `rust`, so accepting it here would pass almost every rule for free and prove
 //! nothing about the one that matters. It is also the wrong file: nothing in
 //! this repo installs a toolchain from it — the dev shell does, out of
-//! `flake.nix` — so it is a declaration that does not move when the binaries
-//! move. `flake.lock` is the file that does.
+//! `nix/dev/shell.nix` — so it is a declaration that does not move when the
+//! binaries move. The lockfiles do: the root `flake.lock` records the build
+//! inputs and the `nixpkgs` pin, while `nix/dev/flake.lock` records the
+//! dev-only tool inputs.
 //!
-//! # Two mechanisms reach it, and both count
+//! # Two mechanisms reach them, and both count
 //!
-//! A rule can depend on `flake.lock` two ways, and this test accepts either:
+//! A rule can depend on a dev-shell lockfile two ways, and this test accepts
+//! either:
 //!
 //! - a **scope** whose globs name it, hashing the whole file; or
 //! - a **probe** whose `file:` reads it, hashing only the node its `json:`
 //!   selects.
 //!
 //! The second is what `.mmz/conf.d/` uses today — `nixpkgs-tools`,
-//! `qahq-tools`, `tola-tools`, one per flake input the dev shell draws binaries
-//! from — because a whole-file hash conflates a hundred nodes and busts clippy
-//! when `nixpkgs-lib` moves. The property being asserted survived that change;
+//! `linecop-tools`, `outdatty-tools`, `mindtape-tools` and `tola-tools`, one
+//! per input that supplies a gate's verdict binary — because a whole-file
+//! hash conflates unrelated inputs and busts clippy when `nixpkgs-lib` moves.
+//! The property being asserted survived that change;
 //! only the mechanism carrying it did not, which is why this test resolves
 //! probes as well as scopes. Its predecessor
 //! (`gate_inputs_close_over_flake_lock.rs`) resolved scopes only and was
@@ -68,20 +72,24 @@ use std::path::PathBuf;
 /// repo shed every gate.
 const MIN_GATE_RULES: usize = 10;
 
-/// The one file whose content moves when the dev shell moves. See the module
-/// doc for why `rust-toolchain.toml` does not qualify.
-const TOOLCHAIN_PIN: &str = "flake.lock";
+/// The files whose content moves when the dev shell moves. See the module doc
+/// for why `rust-toolchain.toml` does not qualify.
+const TOOLCHAIN_PINS: [&str; 2] = ["flake.lock", "nix/dev/flake.lock"];
 
-/// Names of every input that reaches [`TOOLCHAIN_PIN`], whichever mechanism it
-/// uses: a scope whose globs list it, or a probe that reads it with `file:`.
+/// Names of every input that reaches [`TOOLCHAIN_PINS`], whichever mechanism it
+/// uses: a scope whose globs list one, or a probe that reads one with `file:`.
 ///
 /// Both kinds land in one set because `inputs:` has one namespace — a rule
 /// names `rust` and `nixpkgs-tools` identically, and so does the lookup below.
-fn inputs_reaching_the_pin(dump: &serde_json::Value) -> BTreeSet<String> {
-    let scopes = entries(dump, "scopes")
-        .filter(|scope| globs(scope).is_some_and(|globs| globs.contains(&TOOLCHAIN_PIN)));
+fn inputs_reaching_the_pins(dump: &serde_json::Value) -> BTreeSet<String> {
+    let scopes = entries(dump, "scopes").filter(|scope| {
+        globs(scope).is_some_and(|globs| globs.iter().any(|glob| TOOLCHAIN_PINS.contains(glob)))
+    });
     let probes = entries(dump, "probes").filter(|probe| {
-        probe.get("file").and_then(serde_json::Value::as_str) == Some(TOOLCHAIN_PIN)
+        probe
+            .get("file")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|file| TOOLCHAIN_PINS.contains(&file))
     });
     scopes.chain(probes).map(name_of).collect()
 }
@@ -158,13 +166,13 @@ fn dump_this_repo() -> serde_json::Value {
 }
 
 #[test]
-fn every_gate_rule_depends_on_the_dev_shell_s_lockfile() {
+fn every_gate_rule_depends_on_a_dev_shell_lockfile() {
     let dump = dump_this_repo();
-    let reaching = inputs_reaching_the_pin(&dump);
+    let reaching = inputs_reaching_the_pins(&dump);
 
     assert!(
         !reaching.is_empty(),
-        "no scope or probe in the merged manifest reads `{TOOLCHAIN_PIN}` at \
+        "no scope or probe in the merged manifest reads {TOOLCHAIN_PINS:?} at \
          all, so the scan below would fail every gate for the wrong reason — \
          the mechanism this test resolves has changed, not the property"
     );
@@ -194,7 +202,7 @@ fn every_gate_rule_depends_on_the_dev_shell_s_lockfile() {
 
     assert!(
         missing.is_empty(),
-        "these gate rules name no input that reads `{TOOLCHAIN_PIN}`, so a \
+        "these gate rules name no input that reads {TOOLCHAIN_PINS:?}, so a \
          `nix flake update` that swaps the binaries they run leaves their \
          recorded pass looking fresh — give each one the `*-tools` probe for \
          the flake input its tools come out of: {missing:?}\n\nthe inputs that \

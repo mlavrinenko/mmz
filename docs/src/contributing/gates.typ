@@ -136,39 +136,42 @@ Specifically, every gate must depend on the tools that run it, not only on the
 files it reads. A toolchain bump that did not bust the clippy cache would mean
 shipping against lints nobody ran, and `rust-toolchain.toml` does not carry that
 — nothing here installs a compiler from it. The dev shell does, out of
-`flake.nix`, and what records the dev shell is `flake.lock`.
+`nix/dev/shell.nix`, with its tool inputs in `nix/dev/flake.nix`.
 
-That dependency is a #strong[probe, not a scope]. A scope naming `flake.lock`
-hashes the whole file, and this repo's lockfile holds over a hundred nodes, so
-`nixpkgs-lib` moving busts clippy exactly as `qahq` moving does. Each gate names
-one node instead — the node for the flake input its own binaries come out of:
+That partitioning is why there are two lockfiles. The root `flake.lock` records
+the build inputs and the `nixpkgs` pin every nixpkgs tool arrives through;
+`nix/dev/flake.lock` records the dev-only tool inputs, so a consumer of mmz does
+not lock them. A gate's tool dependency is a #strong[probe, not a scope]: a scope
+hashing a whole lockfile conflates unrelated inputs; each gate names one node
+instead — the node for the input its own binaries come out of:
 
 ```yaml
 probes:
-  qahq-tools:
-    file: flake.lock
-    json: '.nodes["qahq"]["locked"]["narHash"]'
+  linecop-tools:
+    file: nix/dev/flake.lock
+    json: '.nodes["linecop"]["locked"]["narHash"]'
 ```
 
-There are three, and picking between them is not a preference. It is decided by
-where the tool comes from in `flake.nix`:
+There are five gate probes, and picking between them is not a preference. It
+is decided by where the tool comes from in the flake:
 
-- `qahq-tools` and `tola-tools` are #strong[exact]. linecop, outdatty and tola
-  are flake inputs in their own right, so their nodes move when and only when
-  those binaries do — finer than a `--version` string, since a rebuild at the
-  same version still moves the hash, which is the safe direction.
+- `linecop-tools`, `outdatty-tools`, `mindtape-tools` and `tola-tools` are
+  #strong[exact]. All four are dev flake inputs in `nix/dev/flake.nix`, as are
+  `cargo-crap-nix` and `ejectest`; those two serve non-gate recipes, so no gate
+  probe names them. The four nodes in `nix/dev/flake.lock` move when and only
+  when those binaries do — finer than a `--version` string, since a rebuild at
+  the same version still moves the hash, which is the safe direction.
 - `nixpkgs-tools` is a #strong[proxy]. rustc, cargo, clippy, rustfmt,
-  cargo-machete, jq, typst and typlite have no node of their own; they all
-  arrive through the single `nixpkgs` node, which moves on every nixpkgs bump
+  cargo-machete, jq, typst, typlite and `just` have no node of their own; they
+  all arrive through the root `nixpkgs` node, which moves on every nixpkgs bump
   whether or not the tool changed. It over-busts, and it is still strictly finer
-  than the whole-file `flake.lock` it replaced, because it does not move when
-  qahq or tola do.
+  than the whole-file lock it replaced, because it does not move when a tool
+  input does.
 
-The two spellings are three identical-looking lines and read the same from
-`inputs:`, which is why `.mmz/conf.d/10-rust.yaml` argues the split beside the
-probes rather than leaving it to be inferred. All of them are `file:` + `json:`,
-so they cost no process at all — the granularity is free, unlike the recipe
-probes above.
+The two spellings are identical-looking lines and read the same from `inputs:`,
+which is why `.mmz/conf.d/10-rust.yaml` argues the split beside the probes rather
+than leaving it to be inferred. All are `file:` + `json:` probes, so they cost no
+process at all — the granularity is free, unlike the recipe probes above.
 
 The property that every gate names one of them is enforced by
 `tests/it/gate_inputs_pin_the_toolchain.rs`, because it was claimed here and
