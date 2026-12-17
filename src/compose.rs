@@ -17,8 +17,8 @@
 //!   *different* files is [`Error::DuplicateCommandAcrossFiles`]; the same name
 //!   twice in *one* file is still [`Error::DuplicateCommand`], caught by
 //!   [`Manifest::validate`] exactly as it is today.
-//! - `cache_dir`, `gitignore`, `strict`, `on_hit` and `probe_shell` are
-//!   root-manifest-only;
+//! - `root`, `cache_dir`, `gitignore`, `strict`, `on_hit` and `probe_shell`
+//!   are root-manifest-only;
 //!   any of them in an imported file is [`Error::FragmentPolicyKey`]. A
 //!   [`crate::manifest::Command`]'s own `on_hit` is unaffected — different key.
 //! - `imports` itself never reaches the merged [`Manifest`]; it is consumed
@@ -79,6 +79,8 @@ use crate::provenance::Provenance;
 struct Document {
     #[serde(default)]
     imports: Vec<String>,
+    #[serde(default, deserialize_with = "double_option")]
+    root: Option<Option<String>>,
     #[serde(default)]
     scopes: BTreeMap<String, Scope>,
     #[serde(default)]
@@ -277,10 +279,12 @@ impl MergeState {
 /// [`Error::ImportCycle`], [`Error::DuplicateScope`], [`Error::DuplicateProbe`],
 /// [`Error::DuplicateCommandAcrossFiles`], [`Error::FragmentPolicyKey`],
 /// [`Error::NullPolicyKey`]), or a validation error from [`Manifest::validate`].
-pub(crate) fn load(path: &Path, root: &Path) -> Result<(Manifest, Provenance)> {
-    let text = fs::read_to_string(path).map_err(|source| unreadable(path, root, source))?;
-    let document = parse_text(&text, path, root)?;
-    let canonical = fs::canonicalize(path).map_err(|source| unreadable(path, root, source))?;
+pub(crate) fn load(path: &Path, default_root: &Path) -> Result<(Manifest, Provenance, PathBuf)> {
+    let text = fs::read_to_string(path).map_err(|source| unreadable(path, default_root, source))?;
+    let document = parse_text(&text, path, default_root)?;
+    let canonical =
+        fs::canonicalize(path).map_err(|source| unreadable(path, default_root, source))?;
+    let root = policy::resolve_root(&document, &canonical, default_root)?;
 
     let Resolved {
         gitignore,
@@ -288,10 +292,10 @@ pub(crate) fn load(path: &Path, root: &Path) -> Result<(Manifest, Provenance)> {
         strict,
         on_hit,
         probe_shell,
-    } = policy::resolve(&document, path, root)?;
+    } = policy::resolve(&document, &canonical, &root)?;
 
     let mut state = MergeState {
-        root: root.to_path_buf(),
+        root: root.clone(),
         ..MergeState::default()
     };
     state.stack.push(canonical.clone());
@@ -306,7 +310,7 @@ pub(crate) fn load(path: &Path, root: &Path) -> Result<(Manifest, Provenance)> {
     state.stack.pop();
     state.loaded.insert(canonical);
 
-    check_cross_file_duplicate_commands(&state.commands, root)?;
+    check_cross_file_duplicate_commands(&state.commands, &root)?;
 
     let (scopes, scope_sources) = split(state.scopes);
     let (probes, probe_sources) = split(state.probes);
@@ -332,6 +336,7 @@ pub(crate) fn load(path: &Path, root: &Path) -> Result<(Manifest, Provenance)> {
             probes: probe_sources,
             commands: command_sources,
         },
+        root,
     ))
 }
 
@@ -356,10 +361,10 @@ fn parse_text(text: &str, path: &Path, root: &Path) -> Result<Document> {
     })
 }
 
-/// The root-manifest-only keys: `cache_dir`, `gitignore`, `strict`, `on_hit`
-/// and `probe_shell` may be set on the root manifest but never on an imported
-/// fragment. This is the single source of truth for that surface — the only
-/// place the four names are spelled as literals — and it has two readers:
+/// The root-manifest-only keys: `root`, `cache_dir`, `gitignore`, `strict`,
+/// `on_hit` and `probe_shell` may be set on the root manifest but never on an
+/// imported fragment. This is the single source of truth for that surface —
+/// the only place the six names are spelled as literals — and it has two readers:
 /// `policy::check_no_policy_keys`, the rule actually enforced at load time,
 /// and the derivation test in `crate::schema` that asserts the fragment
 /// JSON Schema forbids exactly what this array names, so the schema (the
@@ -370,8 +375,14 @@ fn parse_text(text: &str, path: &Path, root: &Path) -> Result<Document> {
 /// outside `#[cfg(test)]` calls is flagged unused in a plain build — the
 /// const itself, sitting in the module that also reaches for it via
 /// `super::POLICY_KEYS`, has no such problem.
-pub(crate) const POLICY_KEYS: [&str; 5] =
-    ["cache_dir", "gitignore", "strict", "on_hit", "probe_shell"];
+pub(crate) const POLICY_KEYS: [&str; 6] = [
+    "root",
+    "cache_dir",
+    "gitignore",
+    "strict",
+    "on_hit",
+    "probe_shell",
+];
 
 /// The check that rejects a policy key outside the root, and the query for
 /// whether one was written or defaulted — split out to `compose_policy.rs`

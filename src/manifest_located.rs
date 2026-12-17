@@ -15,16 +15,19 @@ use crate::provenance::Provenance;
 /// resolve against, the parsed, validated model, and the provenance of every
 /// entry in it.
 ///
-/// Config normally lives at `<root>/.mmz/config.yaml`, so the project root is
-/// the parent of `.mmz`. Input globs and `cache_dir` resolve against `root`,
-/// never `.mmz`. An explicitly named config outside `.mmz` roots at its own
-/// directory instead (see [`project_root`]). Both paths are canonical — see
-/// [`Located::at`] for why that is a property rather than an accident.
+/// Config normally lives at `<root>/.mmz/config.yaml`, so the default project
+/// root is the parent of `.mmz`. Input globs and `cache_dir` resolve against
+/// `root`, never `.mmz`. An explicitly named config outside `.mmz` defaults to
+/// its own directory instead, and a top-level `root:` overrides either default
+/// (relative to the config file's directory unless absolute). Both paths are
+/// canonical — see [`Located::at`] for why that is a property rather than an
+/// accident.
 #[derive(Debug)]
 pub struct Located {
     /// The config file, canonicalized, for display and error messages.
     pub path: PathBuf,
-    /// Project root: the directory that holds `.mmz`, canonicalized.
+    /// Project root: the top-level `root:` when set, otherwise the directory
+    /// that holds `.mmz` (or the config's own directory), canonicalized.
     pub root: PathBuf,
     /// The parsed, validated manifest.
     pub manifest: Manifest,
@@ -34,9 +37,11 @@ pub struct Located {
 
 impl Located {
     /// Loads and validates the manifest at `config`, pairing it with the
-    /// project root its relative paths resolve against: the parent of the
-    /// `.mmz` directory holding it when it sits directly in one, its own
-    /// directory otherwise, canonicalized.
+    /// project root its relative paths resolve against: the manifest's
+    /// top-level `root:` when set (relative to the config file's directory
+    /// unless absolute), otherwise the parent of the `.mmz` directory holding
+    /// it when it sits directly in one, or its own directory otherwise;
+    /// canonicalized.
     ///
     /// Canonical is load-bearing rather than tidy. Every path [`Provenance`]
     /// records is canonical, and rendering one root-relative is a
@@ -61,8 +66,8 @@ impl Located {
             path: config.to_path_buf(),
             source,
         })?;
-        let root = project_root(&path)?;
-        let (manifest, provenance) = crate::compose::load(&path, &root)?;
+        let default_root = project_root(&path)?;
+        let (manifest, provenance, root) = crate::compose::load(&path, &default_root)?;
         Ok(Self {
             path,
             root,
@@ -72,9 +77,9 @@ impl Located {
     }
 }
 
-/// The project root a manifest at `config` anchors: the directory holding
-/// `.mmz` when the config sits directly inside one, otherwise the config's own
-/// directory.
+/// The default project root a manifest at `config` anchors when it has no
+/// top-level `root:`: the directory holding `.mmz` when the config sits
+/// directly inside one, otherwise the config's own directory.
 ///
 /// `config` is expected to be canonical when this comes from [`Located::at`];
 /// `init` calls it before the file exists, where canonicalization is not yet

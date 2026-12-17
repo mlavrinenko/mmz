@@ -41,7 +41,7 @@ fn fragment_scopes_probes_and_commands_reach_the_merged_model() {
         ),
     );
     let root = write(dir.path(), "root.yaml", "imports: [frag.yaml]\n");
-    let (manifest, _) = load(&root, dir.path()).expect("loads");
+    let (manifest, _, _) = load(&root, dir.path()).expect("loads");
     assert!(manifest.scopes.contains_key("rust"), "scope reached");
     assert!(manifest.probes.contains_key("toolchain"), "probe reached");
     assert_eq!(names(&manifest), vec!["cargo test"], "command reached");
@@ -62,7 +62,7 @@ fn command_order_is_host_first_then_imports_depth_first() {
         "root.yaml",
         "commands:\n  - name: root\nimports: [a.yaml, b.yaml]\n",
     );
-    let (manifest, _) = load(&root, dir.path()).expect("loads");
+    let (manifest, _, _) = load(&root, dir.path()).expect("loads");
     assert_eq!(
         names(&manifest),
         vec!["root", "a", "nested", "b"],
@@ -126,6 +126,7 @@ fn duplicate_command_across_files_names_both() {
 #[test]
 fn a_policy_key_in_a_fragment_errors_naming_the_key_and_file() {
     let cases = [
+        ("root", "root: ..\n"),
         ("gitignore", "gitignore: false\n"),
         ("cache_dir", "cache_dir: .cache\n"),
         ("strict", "strict: []\n"),
@@ -149,9 +150,15 @@ fn the_same_policy_keys_in_the_root_do_not_error() {
     let root = write(
         dir.path(),
         "root.yaml",
-        "gitignore: false\ncache_dir: .cache\nstrict: []\non_hit: note\ncommands: []\n",
+        "root: .\ngitignore: false\ncache_dir: .cache\nstrict: []\non_hit: note\ncommands: []\n",
     );
-    let (manifest, _) = load(&root, dir.path()).expect("the root may set every policy key");
+    let (manifest, _, resolved_root) =
+        load(&root, dir.path()).expect("the root may set every policy key");
+    assert_eq!(
+        resolved_root,
+        dir.path().canonicalize().expect("canonicalize"),
+        "the root key resolves relative to the config directory"
+    );
     assert!(!manifest.gitignore);
     assert_eq!(manifest.cache_dir, ".cache");
     assert_eq!(manifest.on_hit.as_deref(), Some("note"));
@@ -163,7 +170,7 @@ fn the_same_policy_keys_in_the_root_do_not_error() {
 /// `gitignore: false` would have been caught.
 #[test]
 fn an_explicit_null_policy_key_in_a_fragment_is_still_treated_as_set() {
-    for key in ["gitignore", "cache_dir", "strict", "on_hit"] {
+    for key in ["root", "gitignore", "cache_dir", "strict", "on_hit"] {
         let dir = tempfile::tempdir().expect("tempdir");
         write(dir.path(), "frag.yaml", &format!("{key}:\n"));
         let root = write(dir.path(), "root.yaml", "imports: [frag.yaml]\n");
@@ -187,7 +194,7 @@ fn an_explicit_null_policy_key_in_a_fragment_is_still_treated_as_set() {
 /// manifest is rejected outright, never resolved to any particular value.
 #[test]
 fn an_explicit_null_gitignore_cache_dir_or_strict_in_the_root_is_rejected() {
-    for key in ["gitignore", "cache_dir", "strict"] {
+    for key in ["root", "gitignore", "cache_dir", "strict"] {
         let dir = tempfile::tempdir().expect("tempdir");
         let root = write(dir.path(), "root.yaml", &format!("{key}:\ncommands: []\n"));
         load(&root, dir.path()).expect_err(&format!(
@@ -205,7 +212,7 @@ fn an_explicit_null_gitignore_cache_dir_or_strict_in_the_root_is_rejected() {
 fn an_explicit_null_on_hit_in_the_root_stays_valid_and_means_none() {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = write(dir.path(), "root.yaml", "on_hit:\ncommands: []\n");
-    let (manifest, _) =
+    let (manifest, _, _) =
         load(&root, dir.path()).expect("on_hit: null has always been legal in the root");
     assert_eq!(manifest.on_hit, None);
 }
@@ -236,7 +243,7 @@ fn a_fragment_invalid_alone_but_valid_merged_is_accepted() {
         "uses.yaml alone references an undeclared scope"
     );
 
-    let (manifest, _) =
+    let (manifest, _, _) =
         load(&root, dir.path()).expect("valid once merged with the sibling that defines it");
     assert_eq!(names(&manifest), vec!["cargo test"]);
 }
@@ -280,7 +287,7 @@ fn provenance_records_the_root_as_source_of_its_own_entries() {
         "root.yaml",
         "scopes:\n  rust: [\"src/**\"]\ncommands: []\n",
     );
-    let (_, provenance) = load(&root, dir.path()).expect("loads");
+    let (_, provenance, _) = load(&root, dir.path()).expect("loads");
     assert_eq!(
         provenance.scopes.get("rust"),
         Some(&std::fs::canonicalize(&root).expect("canonicalize")),
@@ -293,7 +300,7 @@ fn provenance_records_a_fragment_as_source_of_its_own_entries() {
     let dir = tempfile::tempdir().expect("tempdir");
     let fragment = write(dir.path(), "frag.yaml", "scopes:\n  rust: [\"src/**\"]\n");
     let root = write(dir.path(), "root.yaml", "imports: [frag.yaml]\n");
-    let (_, provenance) = load(&root, dir.path()).expect("loads");
+    let (_, provenance, _) = load(&root, dir.path()).expect("loads");
     assert_eq!(
         provenance.scopes.get("rust"),
         Some(&std::fs::canonicalize(&fragment).expect("canonicalize"))
@@ -312,7 +319,7 @@ fn no_imports_key_produces_the_same_model_as_a_direct_parse() {
     );
     let dir = tempfile::tempdir().expect("tempdir");
     let root = write(dir.path(), "root.yaml", body);
-    let (composed, _) = load(&root, dir.path()).expect("loads");
+    let (composed, _, _) = load(&root, dir.path()).expect("loads");
     let direct: Manifest = serde_yaml_ng::from_str(body).expect("parses");
     direct.validate().expect("validates");
 

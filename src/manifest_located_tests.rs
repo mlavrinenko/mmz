@@ -51,6 +51,46 @@ fn explicit_config_roots_at_its_directory_unless_it_sits_in_dot_mmz() {
     );
 }
 
+/// A top-level `root:` resolves relative to the directory holding the config
+/// file, not cwd, and overrides the location-derived default.
+#[test]
+fn a_manifest_root_resolves_relative_to_the_config_directory() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let base = canonical(&dir);
+    let project = base.join("project");
+    let explicit = write(
+        &project,
+        "tools/config/mmz.yaml",
+        "root: ../..\ncommands:\n  - name: sh\n",
+    );
+    let located = Config::at(&explicit)
+        .locate(&base)
+        .expect("locate explicit config with root");
+    assert_eq!(
+        located.root, project,
+        "root is resolved against the config directory, not cwd"
+    );
+}
+
+#[test]
+fn a_root_that_cannot_be_resolved_names_the_manifest_and_value() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let base = canonical(&dir);
+    let explicit = write(
+        &base,
+        "tools/config/mmz.yaml",
+        "root: ../../missing-root\ncommands:\n  - name: sh\n",
+    );
+    let err = Located::at(&explicit).expect_err("missing root directory is refused");
+    let text = err.to_string();
+    assert!(matches!(err, Error::RootUnreadable { .. }));
+    assert!(text.contains("mmz.yaml"), "names the manifest: {text}");
+    assert!(
+        text.contains("../../missing-root"),
+        "names the root value: {text}"
+    );
+}
+
 #[test]
 fn a_missing_explicit_config_is_unreadable_rather_than_discovered() {
     let dir = tempfile::tempdir().expect("tempdir");

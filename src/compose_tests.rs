@@ -58,7 +58,7 @@ fn an_empty_import_directory_is_accepted() {
         "root.yaml",
         "imports: [conf.d/]\ncommands: []\n",
     );
-    let (manifest, _) = load(&root, dir.path()).expect("an empty declared directory is fine");
+    let (manifest, _, _) = load(&root, dir.path()).expect("an empty declared directory is fine");
     assert!(manifest.commands.is_empty());
 }
 
@@ -69,7 +69,7 @@ fn a_directory_entry_sorts_lexically_and_ignores_non_yaml_files() {
     write(dir.path(), "conf.d/a.yml", "commands:\n  - name: a\n");
     write(dir.path(), "conf.d/notes.txt", "not yaml\n");
     let root = write(dir.path(), "root.yaml", "imports: [conf.d/]\n");
-    let (manifest, _) = load(&root, dir.path()).expect("directory expands");
+    let (manifest, _, _) = load(&root, dir.path()).expect("directory expands");
     assert_eq!(
         names(&manifest),
         vec!["a", "b"],
@@ -91,7 +91,7 @@ fn relative_paths_resolve_against_the_importing_file_not_the_root() {
         "imports: [sibling.yaml]\ncommands:\n  - name: frag\n",
     );
     let root = write(dir.path(), "root.yaml", "imports: [sub/frag.yaml]\n");
-    let (manifest, _) = load(&root, dir.path())
+    let (manifest, _, _) = load(&root, dir.path())
         .expect("frag.yaml's own import resolves against sub/, not the root's dir");
     assert_eq!(names(&manifest), vec!["frag", "sibling"]);
 }
@@ -110,6 +110,7 @@ fn an_absolute_path_outside_the_project_root_loads() {
         "root.yaml",
         &format!("imports: [{}]\n", fragment.display()),
     );
-    let (manifest, _) = load(&root, project.path()).expect("an absolute path is used as written");
+    let (manifest, _, _) =
+        load(&root, project.path()).expect("an absolute path is used as written");
     assert_eq!(names(&manifest), vec!["outside"]);
 }

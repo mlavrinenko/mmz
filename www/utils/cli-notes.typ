@@ -44,9 +44,11 @@
       works too, and repeating it keeps the last value. It wins over
       `MMZ_CONFIG`, and a relative path resolves against the working directory.
       A missing explicit file is a manifest error (exit 4), never a fallback to
-      discovery. The config file's directory is the project root -- a config
-      directly inside `.mmz` still roots at the directory holding `.mmz` -- so
-      relative scopes, probes, outputs and `cache_dir` resolve against it.
+      discovery. The config file's directory is the default project root -- a
+      config directly inside `.mmz` still roots at the directory holding `.mmz`
+      -- so relative scopes, probes, outputs and `cache_dir` resolve against it;
+      a top-level `root:` in the manifest overrides it, relative to that
+      directory unless absolute.
     ],
   ),
   "--init": (
@@ -164,8 +166,8 @@
       behind each one.],
     detail: [
       Leads with the source list in load order, so the import graph is
-      visible before the entries it fed are, then every effective policy key
-      (defaulted ones marked, since they
+      visible before the entries it fed are, then the effective policy values
+      it prints (defaulted ones marked, since they
       can only come from the root manifest), then each scope, probe and
       command annotated with its own file. Read-only, and prints the merged
       model only *after* validation — it is not a debugging aid for a

@@ -159,7 +159,7 @@ rule?" for a project built from several files:
 `sources` is numbered in load order — root first, then each import depth-first
 — so the import graph is visible before the entries it fed. Every scope, probe
 and command carries a trailing `# <file>` naming exactly where it came from,
-and the #policy-count policy keys are always resolved (defaulted ones marked so) since
+and the policy values it prints are always resolved (defaulted ones marked so) since
 they govern the run whether or not any file wrote them.
 
 `--status` carries the same fact per rule, one column, alongside its freshness:

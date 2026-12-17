@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A manifest can set a top-level `root:` to the project root used for relative
+  scopes, probes, outputs and `cache_dir`. A relative value resolves against
+  the directory holding the config file (so a shared config under
+  `tools/config/` can say `root: ../..`), an absolute value is used as written,
+  and omitting the key keeps the existing location-derived default.
+
 ## [0.16.0] - 2026-12-17
 
 ### Added

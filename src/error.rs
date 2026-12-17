@@ -479,6 +479,17 @@ pub enum Error {
         /// The root manifest that set it.
         path: PathBuf,
     },
+
+    /// The root manifest's `root:` path could not be resolved to a directory.
+    #[error("`root` in {manifest} names `{root}`, which cannot be resolved: {source}")]
+    RootUnreadable {
+        /// The root manifest that set `root`.
+        manifest: PathBuf,
+        /// The root path as written.
+        root: String,
+        /// Underlying I/O error.
+        source: std::io::Error,
+    },
 }
 
 /// Convenience alias for fallible operations in this crate.

@@ -9,9 +9,9 @@ groups:
       www/sizes.yaml: f10ea58e18fbf03b67fc551b02b92f294e394ef6ac39b0327ec56bd83e0dea0b
   cli-prose:
     source:
-      src/main.rs: cee4a48032d948317259b0ef310ee6e50bc1208795b188bae7ad60eb10cfccde
+      src/main.rs: 8b51ea97dea503c0cf2fa643f2c1a2bc56985a90be39f9346c5219c858080bb3
     dependents:
-      www/utils/cli-notes.typ: b7439d7ea6a96192588d951c3f3d7b82030c7df4c1d15e444122ad85d1b981a5
+      www/utils/cli-notes.typ: 19c0a7c6dd3db898bef443c8dc97cd171d72a70ab466cd9aecf695718a5e16c3
       www/utils/exit-code-notes.typ: 0bdc0f2a33b17425a262bcc0724f932e545d08cfe04c1261ef5e1acb8b561b6c
   dev-shell:
     source:
@@ -51,9 +51,9 @@ groups:
       www/utils/gate-notes.typ: 2c4fa136bcb166e5c6cd61c0606cff78764321478bd37d757b15c65f55605239
   manifest-prose:
     source:
-      schema/mmz.schema.json: d804fd98424c0e5058584943789f8054daff7156d7fd7e693a9729635bbb7074
+      schema/mmz.schema.json: 27f16ee5297d29274dc17838114c1a985b32244c449cabd6234741efae465968
     dependents:
-      www/utils/config-notes.typ: 9f7f76c05ae450dbab131c00c68d98550f082472f84eebd45f73be57f41f4e41
+      www/utils/config-notes.typ: 288212987a0e575f7667e0c05201ddb6e6d4daf67ecfd87d0183ac95c92e57bb
   manifest-schema:
     source:
       src/manifest.rs: e3d08f0bd56a213971fd42870a1f7312452f86d275d3ac56d72d27dfcfc6f5dc
@@ -61,13 +61,13 @@ groups:
       src/probe.rs: 1ce5a9a487b2913beabbd8af76422d629708fc49c6cd8f15fde10de816978e7e
       src/ttl.rs: d3fb9ba6aeca55c4df2468194b28e7b9812bf97955e41a5088ab5b59e18affa6
     dependents:
-      schema/mmz.schema.json: d804fd98424c0e5058584943789f8054daff7156d7fd7e693a9729635bbb7074
-      src/schema.rs: 9c410b09548146beb3fd7f289a9ee4f49f8e67b7fd6108faf2ee3dc0a17fc437
+      schema/mmz.schema.json: 27f16ee5297d29274dc17838114c1a985b32244c449cabd6234741efae465968
+      src/schema.rs: 9c044f0e2149351d2ee8e07038999e50dcdc75935f776656a4bf7b100feb2488
   release-notes:
     source:
       Cargo.toml: 6808ee474c12f0c75321cc526df8b0b013e51d397a6264dbb6f5b312ebfa94b4
     dependents:
-      CHANGELOG.md: 7c184cf44a5468f88a358169661bdd9ae11bf35dc134d3fb1194a1cf7342500f
+      CHANGELOG.md: beb9c96628921e96915c866ddb6daee955b7a3dc8b0635af0abb5ae6027c45af
   status-schema:
     source:
       src/status.rs: 9bbfb37d0f75a28440410506e7c80792171f55ac5fbe75bb3a6a48f9e927e426

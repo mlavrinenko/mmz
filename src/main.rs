@@ -445,6 +445,7 @@ fn exit_for(err: &Error) -> u8 {
         Error::NoManifest { .. }
         | Error::ManifestParse { .. }
         | Error::ManifestUnreadable { .. }
+        | Error::RootUnreadable { .. }
         | Error::UnknownScope { .. }
         | Error::UnknownInput { .. }
         | Error::NameCollision { .. }

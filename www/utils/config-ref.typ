@@ -60,7 +60,7 @@
   (
     title: "Top level",
     anchor: "top-level",
-    lede: [The seven keys a manifest can declare.],
+    lede: [Every top-level key a manifest can declare.],
     entries: SCHEMA
       .properties
       .keys()

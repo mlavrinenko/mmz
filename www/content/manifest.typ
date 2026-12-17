@@ -27,9 +27,12 @@ directory, unless `--config <path>` or `MMZ_CONFIG` names a manifest instead
 names in a top-level `imports:` list — see
 #link(u("/composition/"))[composing a manifest from imports]. The directory
 holding `.mmz`, or the directory holding an explicitly named manifest outside
-`.mmz`, is the project root, and every relative path in the manifest resolves
-against it, except an `imports:` entry itself, which resolves against the
-*importing file's* directory.
+`.mmz`, is the default project root, and every relative path in the manifest
+resolves against it, except an `imports:` entry itself, which resolves against
+the *importing file's* directory. A top-level `root:` overrides that default —
+a relative value resolves against the directory holding the manifest, an
+absolute one is used as written — so a shared config can name the repository it
+governs.
 
 #listing("demo-config.yaml", lang: "yaml")
 

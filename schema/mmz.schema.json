@@ -7,9 +7,13 @@
   "additionalProperties": false,
   "properties": {
     "imports": {
-      "description": "Paths to other YAML files whose scopes, probes and commands are merged into this one. A directory entry expands to every *.yaml and *.yml file directly inside it (not recursive), sorted lexically; a missing file or directory is an error, an empty directory is not. Relative paths resolve against the directory of the file that names them, not the project root, so a fragment can reference a sibling fragment; absolute paths (store paths included) are used as written. A fragment may declare imports of its own. A key declared in two files is an error naming both; cache_dir, gitignore, strict, on_hit and probe_shell may only be set in the root manifest.",
+      "description": "Paths to other YAML files whose scopes, probes and commands are merged into this one. A directory entry expands to every *.yaml and *.yml file directly inside it (not recursive), sorted lexically; a missing file or directory is an error, an empty directory is not. Relative paths resolve against the directory of the file that names them, not the project root, so a fragment can reference a sibling fragment; absolute paths (store paths included) are used as written. A fragment may declare imports of its own. A key declared in two files is an error naming both; root, cache_dir, gitignore, strict, on_hit and probe_shell may only be set in the root manifest.",
       "type": "array",
       "items": { "type": "string" }
+    },
+    "root": {
+      "type": "string",
+      "description": "Project root for relative scopes, probes, outputs and cache_dir. A relative path resolves against the directory holding this manifest; an absolute path is used as written. Omit it to keep the default: the parent of .mmz when the manifest sits directly inside it, otherwise the manifest's own directory. The resolved path must be an accessible directory and is canonicalized."
     },
     "scopes": {
       "description": "Named glob sets, each referenced by command rules. A scope is either an array of patterns, or an object naming those patterns under globs alongside an exclude list and a per-scope gitignore override.",
@@ -159,7 +163,7 @@
     "cache_dir": {
       "type": "string",
       "default": ".mmz/cache",
-      "description": "Directory for throwaway cache records, relative to the project root (the directory holding .mmz, or the directory holding an explicitly named manifest); an absolute path is used as-is. Must be git-ignored."
+      "description": "Directory for throwaway cache records, relative to the project root (the directory holding .mmz, the directory holding an explicitly named manifest, or the manifest's root: when one is set); an absolute path is used as-is. Must be git-ignored."
     },
     "strict": {
       "type": "array",

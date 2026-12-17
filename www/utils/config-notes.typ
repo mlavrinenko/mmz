@@ -27,6 +27,15 @@
     Order matters for `commands`: the importing file's own rules get first
     crack at an invocation, so nothing generated can shadow them.
   ],
+  root: [
+    The override for a manifest whose file does not sit where the default root
+    rule expects — a shared config under `tools/config/` says `root: ../..` to
+    name the repository. A relative path resolves against the config file's own
+    directory, an absolute one as written, and the result becomes the base for
+    every relative scope, probe, output and `cache_dir`. Omit it and the old
+    default stands: the parent of `.mmz` for a manifest directly inside it,
+    otherwise the config's own directory.
+  ],
   scopes: [
     Declared once, referenced by many rules, so a shared input path lives in one
     place. Globs follow the common convention: `*` stays within a directory,
@@ -204,9 +213,10 @@
   ],
   cache_dir: [
     Derived, throwaway state — never commit it. Relative to the project root
-    (the directory holding `.mmz`, or the directory holding an explicitly named
-    manifest). `--init` writes a `.mmz/.gitignore` that covers the default
-    location; point this elsewhere and it is on you to ignore the new one.
+    (the directory holding `.mmz`, the directory holding an explicitly named
+    manifest, or the manifest's `root:` override). `--init` writes a
+    `.mmz/.gitignore` that covers the default location; point this elsewhere
+    and it is on you to ignore the new one.
   ],
   strict: [
     The fail-closed switch. Omit the key and mmz errors rather than guessing on

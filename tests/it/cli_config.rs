@@ -272,6 +272,57 @@ fn relative_config_paths_resolve_against_cwd_and_root_at_the_config_directory() 
 }
 
 #[test]
+fn manifest_root_resolves_relative_to_the_explicit_config_directory() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_at(
+        dir.path(),
+        "tools/config/mmz.yaml",
+        "root: ../..\nscopes:\n  src: [\"src/**\"]\ncommands:\n  - name: sh\n    inputs: [src]\n",
+    );
+    fs::create_dir_all(dir.path().join("src")).expect("mkdir src");
+    fs::write(dir.path().join("src/a.txt"), b"one").expect("write input");
+
+    for _ in 0..2 {
+        mmz(dir.path())
+            .args([
+                "--config",
+                "tools/config/mmz.yaml",
+                "sh",
+                "-c",
+                "printf x >> runs.log",
+            ])
+            .assert()
+            .success();
+    }
+    assert_eq!(runs(dir.path()), 1, "the second run is a cache hit");
+    assert!(
+        dir.path().join(".mmz/cache").is_dir(),
+        "the cache lives under the resolved project root"
+    );
+    assert!(
+        !dir.path().join("tools/config/.mmz/cache").exists(),
+        "not under the config directory"
+    );
+
+    fs::write(dir.path().join("src/a.txt"), b"two").expect("rewrite root-relative input");
+    mmz(dir.path())
+        .args([
+            "--config",
+            "tools/config/mmz.yaml",
+            "sh",
+            "-c",
+            "printf x >> runs.log",
+        ])
+        .assert()
+        .success();
+    assert_eq!(
+        runs(dir.path()),
+        2,
+        "changing a root-relative input re-runs"
+    );
+}
+
+#[test]
 fn config_flag_can_precede_a_dashed_command_through_the_separator() {
     let dir = tempfile::tempdir().expect("tempdir");
     project_at(dir.path(), "mmz.yaml");

@@ -1,13 +1,13 @@
-//! The five root-manifest-only keys (`cache_dir`, `gitignore`, `strict`,
+//! The six root-manifest-only keys (`root`, `cache_dir`, `gitignore`, `strict`,
 //! `on_hit`, `probe_shell`): the single list naming them, the check that
 //! rejects them outside the root, and the query `mmz --dump-config` uses to
 //! say whether one was written or left to its default. Split out of `compose.rs` once
 //! that file reached its own line cap — a cohesive seam, since every item
-//! here is about the same five names, not a slice taken for size alone.
+//! here is about the same six names, not a slice taken for size alone.
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::error::{Error, Result};
 use crate::provenance::Provenance;
@@ -16,8 +16,9 @@ use crate::manifest::{StrictPolicy, default_cache_dir, default_gitignore, defaul
 
 use super::{Document, POLICY_KEYS, parse_text};
 
-/// The five policy values a root manifest resolves to, handed back to
-/// [`super::load`] in one piece so the merge does not carry five separate
+/// The five policy values a root manifest resolves to besides `root` (which
+/// must be resolved first, since later errors render against it), handed back
+/// to [`super::load`] in one piece so the merge does not carry five separate
 /// bindings through a function already at its line cap.
 pub(super) struct Resolved {
     pub gitignore: bool,
@@ -25,6 +26,45 @@ pub(super) struct Resolved {
     pub strict: StrictPolicy,
     pub on_hit: Option<String>,
     pub probe_shell: Vec<String>,
+}
+
+/// Resolves the project root: an explicit top-level `root:` when present,
+/// relative to the config file's own directory unless absolute, otherwise
+/// `default_root` (the location-derived default). The result is canonical, so
+/// it agrees with the canonical paths [`Provenance`] records.
+///
+/// # Errors
+///
+/// Returns [`Error::NullPolicyKey`] if `root` is an explicit `null`, and
+/// [`Error::RootUnreadable`] when the named path cannot be canonicalized.
+pub(super) fn resolve_root(
+    document: &Document,
+    config: &Path,
+    default_root: &Path,
+) -> Result<PathBuf> {
+    match &document.root {
+        None => Ok(default_root.to_path_buf()),
+        Some(None) => Err(Error::NullPolicyKey {
+            key: "root".to_owned(),
+            path: Provenance::shorten(config, default_root),
+        }),
+        Some(Some(root)) => {
+            let directory = config
+                .parent()
+                .ok_or_else(|| Error::Internal("config path has no project root".to_owned()))?;
+            let candidate = Path::new(root);
+            let resolved = if candidate.is_absolute() {
+                candidate.to_path_buf()
+            } else {
+                directory.join(candidate)
+            };
+            fs::canonicalize(&resolved).map_err(|source| Error::RootUnreadable {
+                manifest: Provenance::shorten(config, default_root),
+                root: root.clone(),
+                source,
+            })
+        }
+    }
 }
 
 /// Resolves every root-only policy key on `document`, applying each default
@@ -123,8 +163,9 @@ fn require_or_default<T>(
 /// type private to `compose` — appear in the signature without a
 /// private-interface leak.
 pub(super) fn check_no_policy_keys(document: &Document, path: &Path, root: &Path) -> Result<()> {
-    let [cache_dir, gitignore, strict, on_hit, probe_shell] = POLICY_KEYS;
+    let [root_key, cache_dir, gitignore, strict, on_hit, probe_shell] = POLICY_KEYS;
     let present = [
+        (root_key, document.root.is_some()),
         (cache_dir, document.cache_dir.is_some()),
         (gitignore, document.gitignore.is_some()),
         (strict, document.strict.is_some()),
@@ -164,8 +205,9 @@ pub(super) fn check_no_policy_keys(document: &Document, path: &Path, root: &Path
 pub(crate) fn declared_policy_keys(path: &Path, root: &Path) -> Result<BTreeSet<&'static str>> {
     let text = fs::read_to_string(path).map_err(|source| super::unreadable(path, root, source))?;
     let document = parse_text(&text, path, root)?;
-    let [cache_dir, gitignore, strict, on_hit, probe_shell] = POLICY_KEYS;
+    let [root_key, cache_dir, gitignore, strict, on_hit, probe_shell] = POLICY_KEYS;
     Ok([
+        (root_key, document.root.is_some()),
         (cache_dir, document.cache_dir.is_some()),
         (gitignore, document.gitignore.is_some()),
         (strict, document.strict.is_some()),

@@ -97,9 +97,11 @@ falls back to discovery. A named file that does not exist is a manifest error
 MMZ_CONFIG=mmz.yaml mmz cargo test
 ```
 
-The config file's directory is the project root for relative scopes, probes,
-outputs and `cache_dir`; a config directly inside `.mmz` still roots at the
-directory holding `.mmz`, so `.mmz/config.yaml` behaves exactly as before.
+The config file's directory is the default project root for relative scopes,
+probes, outputs and `cache_dir`; a config directly inside `.mmz` still roots at
+the directory holding `.mmz`, so `.mmz/config.yaml` behaves exactly as before.
+A top-level `root:` in the manifest overrides that default, relative to the
+config file's directory unless absolute.
 
 == MMZ_NOW
 

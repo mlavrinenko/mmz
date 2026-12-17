@@ -179,10 +179,10 @@ wrong.
 == Mechanics
 
 `run` is executed by `sh -c` from the project root — the directory holding
-`.mmz` — with stdin closed, so a probe waiting on input fails instead of hanging
-a gate, and with stderr captured for the failure message. A `file` path resolves
-against that same root, the base scope globs use, and is read directly: the
-`gitignore` filter never applies, since a probe names one file explicitly.
+`.mmz`, unless `root:` names another — with stdin closed, so a probe waiting on input
+fails instead of hanging a gate, and with stderr captured for the failure message. A
+`file` path resolves against that same root, the base scope globs use, and is read
+directly: the `gitignore` filter never applies, since a probe names one file explicitly.
 
 == Which environment a probe measures
 

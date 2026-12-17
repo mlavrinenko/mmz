@@ -60,7 +60,7 @@ fn a_diamond_loads_once_and_does_not_error() {
         "imports: [shared.yaml]\ncommands:\n  - name: b\n",
     );
     let root = write(dir.path(), "root.yaml", "imports: [a.yaml, b.yaml]\n");
-    let (manifest, provenance) =
+    let (manifest, provenance, _) =
         load(&root, dir.path()).expect("a diamond loads once rather than erroring");
     assert!(manifest.scopes.contains_key("rust"));
     assert_eq!(names(&manifest), vec!["a", "b"]);
