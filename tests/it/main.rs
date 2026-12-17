@@ -9,6 +9,7 @@ mod changelog_history_gate;
 mod cli;
 mod cli_ast_probes;
 mod cli_clock;
+mod cli_config;
 mod cli_declaration_changes;
 mod cli_disable;
 mod cli_dump;

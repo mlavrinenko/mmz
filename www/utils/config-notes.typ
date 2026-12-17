@@ -203,9 +203,10 @@
     and symlinks are not followed.
   ],
   cache_dir: [
-    Derived, throwaway state — never commit it. `--init` writes a `.mmz/.gitignore`
-    that covers the default location; point this elsewhere and it is on you to
-    ignore the new one.
+    Derived, throwaway state — never commit it. Relative to the project root
+    (the directory holding `.mmz`, or the directory holding an explicitly named
+    manifest). `--init` writes a `.mmz/.gitignore` that covers the default
+    location; point this elsewhere and it is on you to ignore the new one.
   ],
   strict: [
     The fail-closed switch. Omit the key and mmz errors rather than guessing on

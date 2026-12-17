@@ -5,6 +5,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use mmz::config::Config;
 use mmz::error::Error;
 
 /// This binary's version, embedded at build time from `Cargo.toml`.
@@ -17,6 +18,7 @@ const USAGE: &str = concat!(
 
 Usage:
     mmz <command> [args...]           run a command, skipping it when its inputs are unchanged
+    mmz --config <path> ...           use the manifest at <path> instead of searching upward
     mmz --init                        write a starter .mmz/config.yaml in the current directory
     mmz --status [--tag t]...         show each rule's freshness as a table
     mmz --status=json [--tag t]...    the same as JSON, with each rule's inputs and hashes
@@ -33,9 +35,11 @@ Usage:
     mmz --help                        print this help
     mmz -- <command> [args]           run a command whose name begins with a dash
 
-Config lives in .mmz/config.yaml (nearest one, searching upward). mmz errors when no
-manifest is found, the manifest is invalid, no rule matches, or a matched rule
-has no inputs; relax the last two per project with the `strict` list.
+Config lives in .mmz/config.yaml (nearest one, searching upward), unless
+--config <path> or MMZ_CONFIG names a file. The config file's directory is the
+project root (a config directly inside .mmz roots at the directory holding .mmz).
+mmz errors when no manifest is found, the manifest is invalid, no rule matches, or
+a matched rule has no inputs; relax the last two per project with the `strict` list.
 
 `--tag`/`-t <tag>` (repeatable) narrows --is-fresh/--status to rules carrying
 every listed tag (AND, not OR); untagged rules never match. Combining --tag
@@ -44,6 +48,8 @@ A --is-fresh whose selection holds no rule is refused (exit 7) rather than passi
 on the strength of having checked nothing; --status reports it and exits 0.
 
 Environment:
+    MMZ_CONFIG   path to the manifest to use instead of the nearest .mmz/config.yaml;
+                 a relative path resolves against the working directory. --config wins.
     MMZ_NOW      pin \"now\" to a Unix epoch in seconds, so a record's ran_at and
                  the AGE column read the same on every run. A malformed value is
                  refused, never ignored. Unset, mmz reads the system clock.
@@ -73,26 +79,61 @@ fn main() -> ExitCode {
     run_cli(&args)
 }
 
-/// Splits mmz's own actions from a wrapped command. The first token decides:
-/// `--` forces the rest to be a command, a recognized `--action` runs mmz
-/// itself, anything else is the command to memoize.
+/// Splits mmz's own actions from a wrapped command. Leading `--config` options
+/// are peeled first, then the first remaining token decides: `--` forces the
+/// rest to be a command, a recognized `--action` runs mmz itself, anything else
+/// is the command to memoize.
 fn run_cli(args: &[String]) -> ExitCode {
+    let (cli_config, args) = match split_config(args) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let config = Config::resolve(cli_config);
     let Some((first, rest)) = args.split_first() else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
     if first == "--" {
-        return wrap(rest);
+        return wrap(rest, &config);
     }
-    if let Some(code) = action(first, rest) {
+    if let Some(code) = action(first, rest, &config) {
         return code;
     }
-    wrap(args)
+    wrap(args, &config)
+}
+
+/// Peels leading `--config <path>` and `--config=<path>` pairs off `args`,
+/// returning the last explicit path (if any) and the untouched remainder. Stops
+/// at the first token that is not a config option, so a wrapped command's own
+/// `--config` argument passes through untouched.
+fn split_config(mut args: &[String]) -> Result<(Option<PathBuf>, &[String]), ExitCode> {
+    let mut path = None;
+    while let Some((first, rest)) = args.split_first() {
+        if first == "--config" {
+            let Some((value, after)) = rest.split_first() else {
+                return Err(usage("`--config` requires a path"));
+            };
+            if value.is_empty() {
+                return Err(usage("`--config` requires a non-empty path"));
+            }
+            path = Some(PathBuf::from(value));
+            args = after;
+        } else if let Some(value) = first.strip_prefix("--config=") {
+            if value.is_empty() {
+                return Err(usage("`--config` requires a non-empty path"));
+            }
+            path = Some(PathBuf::from(value));
+            args = rest;
+        } else {
+            break;
+        }
+    }
+    Ok((path, args))
 }
 
 /// Dispatches a recognized `mmz --…` action. Returns `None` when `first` is the
 /// start of a wrapped command rather than an mmz action.
-fn action(first: &str, rest: &[String]) -> Option<ExitCode> {
+fn action(first: &str, rest: &[String], config: &Config) -> Option<ExitCode> {
     match first {
         // The grammar count rides along because which grammars a build carries
         // is a compile-time choice, so one version number describes more than
@@ -107,14 +148,14 @@ fn action(first: &str, rest: &[String]) -> Option<ExitCode> {
             Some(run_schema(schema, rest))
         }
         dump if dump == "--dump-config" || dump.starts_with("--dump-config=") => {
-            Some(run_dump_config(dump, rest))
+            Some(run_dump_config(dump, rest, config))
         }
-        "--init" => Some(run_init(rest)),
-        "--prune" => Some(run_prune(rest)),
-        "--import" => Some(run_import(rest)),
-        "--is-fresh" => Some(run_is_fresh(rest)),
+        "--init" => Some(run_init(rest, config)),
+        "--prune" => Some(run_prune(rest, config)),
+        "--import" => Some(run_import(rest, config)),
+        "--is-fresh" => Some(run_is_fresh(rest, config)),
         status if status == "--status" || status.starts_with("--status=") => {
-            Some(run_status(status, rest))
+            Some(run_status(status, rest, config))
         }
         other if other.starts_with('-') => Some(unknown_option(other)),
         _ => None,
@@ -130,7 +171,7 @@ fn meta(rest: &[String], text: &str) -> ExitCode {
     }
 }
 
-fn run_init(rest: &[String]) -> ExitCode {
+fn run_init(rest: &[String], config: &Config) -> ExitCode {
     if !rest.is_empty() {
         return usage("`--init` takes no arguments");
     }
@@ -138,13 +179,13 @@ fn run_init(rest: &[String]) -> ExitCode {
         Ok(dir) => dir,
         Err(code) => return code,
     };
-    match mmz::init::init(&cwd) {
+    match mmz::init::init_with_config(&cwd, config) {
         Ok(path) => emit(&format!("wrote {}\n", path.display())),
         Err(err) => report_error(&err),
     }
 }
 
-fn run_prune(rest: &[String]) -> ExitCode {
+fn run_prune(rest: &[String], config: &Config) -> ExitCode {
     if !rest.is_empty() {
         return usage("`--prune` takes no arguments");
     }
@@ -152,14 +193,14 @@ fn run_prune(rest: &[String]) -> ExitCode {
         Ok(dir) => dir,
         Err(code) => return code,
     };
-    match mmz::prune::prune(&cwd) {
+    match mmz::prune::prune_with_config(&cwd, config) {
         Ok(text) => emit(&text),
         Err(err) => report_error(&err),
     }
 }
 
 /// Handles `mmz --import <dir>`: exactly one directory, another checkout.
-fn run_import(rest: &[String]) -> ExitCode {
+fn run_import(rest: &[String], config: &Config) -> ExitCode {
     let [dir] = rest else {
         return usage("`--import` takes exactly one directory");
     };
@@ -167,7 +208,7 @@ fn run_import(rest: &[String]) -> ExitCode {
         Ok(dir) => dir,
         Err(code) => return code,
     };
-    match mmz::import_records::import(&cwd, std::path::Path::new(dir)) {
+    match mmz::import_records::import_with_config(&cwd, std::path::Path::new(dir), config) {
         Ok(text) => emit(&text),
         Err(err) => report_error(&err),
     }
@@ -197,7 +238,7 @@ fn run_schema(arg: &str, rest: &[String]) -> ExitCode {
 /// unlike `--schema` and `--status`, this document's only consumer today is a
 /// gate that can assert on keys directly (see `mmz::dump`), so a schema for
 /// it is deferred until a second consumer needs one.
-fn run_dump_config(arg: &str, rest: &[String]) -> ExitCode {
+fn run_dump_config(arg: &str, rest: &[String], config: &Config) -> ExitCode {
     if !rest.is_empty() {
         return usage("`--dump-config` takes no arguments");
     }
@@ -207,8 +248,8 @@ fn run_dump_config(arg: &str, rest: &[String]) -> ExitCode {
     };
     let format = arg.strip_prefix("--dump-config").unwrap_or("");
     let rendered = match format {
-        "" => mmz::dump::dump(&cwd),
-        "=json" => mmz::dump::dump_json(&cwd),
+        "" => mmz::dump::dump_with_config(&cwd, config),
+        "=json" => mmz::dump::dump_json_with_config(&cwd, config),
         other => {
             return usage(&format!(
                 "unknown `--dump-config` format `{}`; use json, or omit the suffix for the human form",
@@ -224,7 +265,7 @@ fn run_dump_config(arg: &str, rest: &[String]) -> ExitCode {
 
 /// Handles `--status`, `--status=json`, and `--status=json-schema`. `arg` is the
 /// full token, so its `=suffix` selects the rendering.
-fn run_status(arg: &str, rest: &[String]) -> ExitCode {
+fn run_status(arg: &str, rest: &[String], config: &Config) -> ExitCode {
     let (tags, rest) = match parse_tags(rest) {
         Ok(parsed) => parsed,
         Err(code) => return code,
@@ -248,9 +289,9 @@ fn run_status(arg: &str, rest: &[String]) -> ExitCode {
         Err(code) => return code,
     };
     let rendered = if format == "=json" {
-        mmz::status::report_json(&cwd, &tags)
+        mmz::status::report_json_with_config(&cwd, &tags, config)
     } else {
-        mmz::status::report(&cwd, &tags)
+        mmz::status::report_with_config(&cwd, &tags, config)
     };
     match rendered {
         Ok(text) => emit(&text),
@@ -264,7 +305,7 @@ fn run_status(arg: &str, rest: &[String]) -> ExitCode {
 /// trailing command (optionally behind `--`, to allow a leading dash) gates
 /// the one rule it matches — combining a command with `--tag` is a library
 /// usage error. Exit 0 when fresh, 1 when not, or a library error's code.
-fn run_is_fresh(rest: &[String]) -> ExitCode {
+fn run_is_fresh(rest: &[String], config: &Config) -> ExitCode {
     let cwd = match current_dir() {
         Ok(dir) => dir,
         Err(code) => return code,
@@ -275,7 +316,7 @@ fn run_is_fresh(rest: &[String]) -> ExitCode {
     };
     let argv = strip_separator(rest);
     let target = if argv.is_empty() { None } else { Some(argv) };
-    match mmz::freshness::evaluate(&cwd, target, &tags) {
+    match mmz::freshness::evaluate_with_config(&cwd, target, &tags, config) {
         Ok(verdicts) => report_freshness(&verdicts),
         Err(err) => report_error(&err),
     }
@@ -355,12 +396,12 @@ fn emit(text: &str) -> ExitCode {
 }
 
 /// Runs `argv` through the memoization engine, mapping its result to a code.
-fn wrap(argv: &[String]) -> ExitCode {
+fn wrap(argv: &[String], config: &Config) -> ExitCode {
     let cwd = match current_dir() {
         Ok(dir) => dir,
         Err(code) => return code,
     };
-    match mmz::run(argv, &cwd) {
+    match mmz::run_with_config(argv, &cwd, config) {
         Ok(code) => ExitCode::from(code),
         Err(err) => report_error(&err),
     }

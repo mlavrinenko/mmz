@@ -369,6 +369,7 @@ fn mmz_cmd(cwd: &Path, args: &[&str]) -> std::process::Output {
     std::process::Command::new(bin)
         .current_dir(cwd)
         .env_remove("MMZ_DISABLE")
+        .env_remove("MMZ_CONFIG")
         .args(args)
         .output()
         .expect("ran mmz")

@@ -8,12 +8,15 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use crate::config::Config;
 use crate::error::Result;
 use crate::manifest::Manifest;
 use crate::{cache, parametric};
 
 /// Prunes orphan cache records for the manifest governing `cwd`, returning a
-/// human-readable summary of what was removed.
+/// human-readable summary of what was removed. The manifest is the one
+/// `MMZ_CONFIG` names when set, otherwise the nearest `.mmz/config.yaml` above
+/// `cwd`.
 ///
 /// # Errors
 ///
@@ -21,7 +24,17 @@ use crate::{cache, parametric};
 /// cannot be loaded, or [`crate::error::Error::CacheIo`] if the cache directory
 /// cannot be swept.
 pub fn prune(cwd: &Path) -> Result<String> {
-    let located = Manifest::locate(cwd)?;
+    prune_with_config(cwd, &Config::resolve(None))
+}
+
+/// Like [`prune`], with the manifest selection resolved by the caller.
+///
+/// # Errors
+///
+/// Same as [`prune`], with [`crate::error::Error::ManifestUnreadable`] when an
+/// explicit config path cannot be read.
+pub fn prune_with_config(cwd: &Path, config: &Config) -> Result<String> {
+    let located = config.locate(cwd)?;
     let manifest = &located.manifest;
     let base = located.root.as_path();
     let cache_dir = base.join(&manifest.cache_dir);

@@ -43,6 +43,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::config::Config;
 use crate::error::{Error, Result};
 use crate::manifest::{Manifest, MatchMode, StrictCase};
 use crate::provenance::Provenance;
@@ -177,7 +178,9 @@ struct CommandEntry {
     source: String,
 }
 
-/// Builds the human-readable dump of the manifest governing `cwd`.
+/// Builds the human-readable dump of the manifest governing `cwd`. The
+/// manifest is the one `MMZ_CONFIG` names when set, otherwise the nearest
+/// `.mmz/config.yaml` above `cwd`.
 ///
 /// # Errors
 ///
@@ -185,7 +188,17 @@ struct CommandEntry {
 /// validation error the merge produces — see
 /// [`crate::manifest::Manifest::locate`].
 pub fn dump(cwd: &Path) -> Result<String> {
-    let dump = collect(cwd)?;
+    dump_with_config(cwd, &Config::resolve(None))
+}
+
+/// Like [`dump`], with the manifest selection resolved by the caller.
+///
+/// # Errors
+///
+/// Same as [`dump`], with [`Error::ManifestUnreadable`] when an explicit config
+/// path cannot be read.
+pub fn dump_with_config(cwd: &Path, config: &Config) -> Result<String> {
+    let dump = collect(cwd, config)?;
     Ok(render_text(&dump))
 }
 
@@ -196,7 +209,17 @@ pub fn dump(cwd: &Path) -> Result<String> {
 ///
 /// Same as [`dump`], plus [`Error::Internal`] if serialization fails.
 pub fn dump_json(cwd: &Path) -> Result<String> {
-    let dump = collect(cwd)?;
+    dump_json_with_config(cwd, &Config::resolve(None))
+}
+
+/// Like [`dump_json`], with the manifest selection resolved by the caller.
+///
+/// # Errors
+///
+/// Same as [`dump_json`], with [`Error::ManifestUnreadable`] when an explicit
+/// config path cannot be read.
+pub fn dump_json_with_config(cwd: &Path, config: &Config) -> Result<String> {
+    let dump = collect(cwd, config)?;
     let text = serde_json::to_string_pretty(&dump)
         .map_err(|err| Error::Internal(format!("serializing dump-config json: {err}")))?;
     Ok(format!("{text}\n"))
@@ -207,8 +230,8 @@ pub fn dump_json(cwd: &Path) -> Result<String> {
 /// model before either rendering touches it is what keeps a failed load from
 /// ever reaching stdout as a partial dump — an `Err` here is the only thing a
 /// caller can do with it.
-fn collect(cwd: &Path) -> Result<Dump> {
-    let located = Manifest::locate(cwd)?;
+fn collect(cwd: &Path, config: &Config) -> Result<Dump> {
+    let located = config.locate(cwd)?;
     let manifest = &located.manifest;
     let base = located.root.as_path();
     let provenance = &located.provenance;

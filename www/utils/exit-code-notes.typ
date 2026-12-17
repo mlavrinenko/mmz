@@ -29,9 +29,10 @@
     ],
   ),
   "2": (
-    meaning: [Usage error: an empty invocation, an unknown option, `--init` over
-      an existing manifest, an `--import` directory that is not another checkout, a
-      `MMZ_NOW` that is not a Unix epoch, or a `MMZ_DISABLE` that is not `1` or `0`.],
+    meaning: [Usage error: an empty invocation, an unknown option, `--config` or
+      `--tag` without a value, `--init` over an existing manifest, an `--import`
+      directory that is not another checkout, a `MMZ_NOW` that is not a Unix
+      epoch, or a `MMZ_DISABLE` that is not `1` or `0`.],
     detail: [
       The environment cases are the ones that are not about argv: a malformed pin
       is refused rather than ignored, so the misconfiguration surfaces here instead
@@ -52,7 +53,9 @@
     detail: [
       Never relaxable. `mmz` will not memoize against a manifest it could not
       read or could not validate — and the unreadable case names the file,
-      because a permission bit on a config is not an internal error. Shape is checked here, at load, even for a
+      because a permission bit on a config is not an internal error. An explicit
+      `--config` or `MMZ_CONFIG` path that does not exist lands here too, never
+      falling back to discovery. Shape is checked here, at load, even for a
       probe no rule names — a probe declaring both `run:` and `file:` is refused
       before anything runs, rather than resolved by a precedence rule.
     ],

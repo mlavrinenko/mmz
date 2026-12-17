@@ -4,8 +4,9 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::config::Config;
 use crate::error::{Error, Result};
-use crate::manifest::CONFIG_DIR;
+use crate::manifest::{CONFIG_DIR, project_root};
 
 /// Config file name written inside [`CONFIG_DIR`] by [`init`].
 const CONFIG_NAME: &str = "config.yaml";
@@ -103,7 +104,8 @@ commands:
 on_hit: \"mmz: skipped {cache:command} (inputs unchanged)\"
 
 # Directory for throwaway cache records, relative to the project root (the
-# directory holding .mmz). The generated .mmz/.gitignore already ignores it.
+# directory holding .mmz, or the directory holding an explicitly named config).
+# The generated .mmz/.gitignore already ignores it.
 # cache_dir: .mmz/cache
 
 # Skip git-ignored paths when expanding globs (default true).
@@ -117,6 +119,8 @@ on_hit: \"mmz: skipped {cache:command} (inputs unchanged)\"
 
 /// Writes [`TEMPLATE`] to `.mmz/config.yaml` under `cwd`, creating `.mmz` and a
 /// `.mmz/.gitignore` that ignores the cache subtree. Returns the config path.
+/// The manifest is the one `MMZ_CONFIG` names when set, otherwise
+/// `.mmz/config.yaml`.
 ///
 /// # Errors
 ///
@@ -124,14 +128,36 @@ on_hit: \"mmz: skipped {cache:command} (inputs unchanged)\"
 /// existing one is never clobbered), or [`Error::InitWrite`] naming the path a
 /// write failed on.
 pub fn init(cwd: &Path) -> Result<PathBuf> {
-    let dir = cwd.join(CONFIG_DIR);
-    let path = dir.join(CONFIG_NAME);
+    init_with_config(cwd, &Config::resolve(None))
+}
+
+/// Like [`init`], with the manifest selection resolved by the caller. An
+/// explicit config path scaffolds that file instead of `.mmz/config.yaml`,
+/// creating its parent directory when needed; the cache `.gitignore` still sits
+/// under `.mmz` at the project root the manifest defines.
+///
+/// # Errors
+///
+/// Same as [`init`]: [`Error::ManifestExists`] when the target already exists,
+/// [`Error::InitWrite`] when a directory or file cannot be written, or
+/// [`Error::Internal`] for a path with no parent directory.
+pub fn init_with_config(cwd: &Path, config: &Config) -> Result<PathBuf> {
+    let path = match config.path() {
+        Some(path) if path.is_absolute() => path.to_path_buf(),
+        Some(path) => cwd.join(path),
+        None => cwd.join(CONFIG_DIR).join(CONFIG_NAME),
+    };
     if path.exists() {
         return Err(Error::ManifestExists { path });
     }
-    std::fs::create_dir_all(&dir).map_err(|source| init_write(&dir, source))?;
+    let parent = path
+        .parent()
+        .ok_or_else(|| Error::Internal("config path has no parent directory".to_owned()))?;
+    std::fs::create_dir_all(parent).map_err(|source| init_write(parent, source))?;
     // Never clobber a customized ignore file that a prior run or the user wrote.
-    let ignore = dir.join(".gitignore");
+    let ignore_dir = project_root(&path)?.join(CONFIG_DIR);
+    std::fs::create_dir_all(&ignore_dir).map_err(|source| init_write(&ignore_dir, source))?;
+    let ignore = ignore_dir.join(".gitignore");
     if !ignore.exists() {
         std::fs::write(&ignore, CACHE_GITIGNORE).map_err(|source| init_write(&ignore, source))?;
     }

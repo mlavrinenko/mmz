@@ -159,7 +159,7 @@
     "cache_dir": {
       "type": "string",
       "default": ".mmz/cache",
-      "description": "Directory for throwaway cache records, relative to the project root (the directory holding .mmz); an absolute path is used as-is. Must be git-ignored."
+      "description": "Directory for throwaway cache records, relative to the project root (the directory holding .mmz, or the directory holding an explicitly named manifest); an absolute path is used as-is. Must be git-ignored."
     },
     "strict": {
       "type": "array",

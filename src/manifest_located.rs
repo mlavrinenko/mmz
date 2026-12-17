@@ -8,17 +8,18 @@
 use std::path::{Path, PathBuf};
 
 use crate::error::{Error, Result};
-use crate::manifest::Manifest;
+use crate::manifest::{CONFIG_DIR, Manifest};
 use crate::provenance::Provenance;
 
 /// A discovered manifest: the config file, the project root its relative paths
 /// resolve against, the parsed, validated model, and the provenance of every
 /// entry in it.
 ///
-/// Config lives at `<root>/.mmz/config.yaml`, so the project root is the parent
-/// of `.mmz`. Input globs and `cache_dir` resolve against `root`, never `.mmz`.
-/// Both paths are canonical — see [`Located::at`] for why that is a property
-/// rather than an accident.
+/// Config normally lives at `<root>/.mmz/config.yaml`, so the project root is
+/// the parent of `.mmz`. Input globs and `cache_dir` resolve against `root`,
+/// never `.mmz`. An explicitly named config outside `.mmz` roots at its own
+/// directory instead (see [`project_root`]). Both paths are canonical — see
+/// [`Located::at`] for why that is a property rather than an accident.
 #[derive(Debug)]
 pub struct Located {
     /// The config file, canonicalized, for display and error messages.
@@ -34,7 +35,8 @@ pub struct Located {
 impl Located {
     /// Loads and validates the manifest at `config`, pairing it with the
     /// project root its relative paths resolve against: the parent of the
-    /// `.mmz` directory holding it, canonicalized.
+    /// `.mmz` directory holding it when it sits directly in one, its own
+    /// directory otherwise, canonicalized.
     ///
     /// Canonical is load-bearing rather than tidy. Every path [`Provenance`]
     /// records is canonical, and rendering one root-relative is a
@@ -59,11 +61,7 @@ impl Located {
             path: config.to_path_buf(),
             source,
         })?;
-        let root = path
-            .parent()
-            .and_then(Path::parent)
-            .ok_or_else(|| Error::Internal("config path has no project root".to_owned()))?
-            .to_path_buf();
+        let root = project_root(&path)?;
         let (manifest, provenance) = crate::compose::load(&path, &root)?;
         Ok(Self {
             path,
@@ -72,6 +70,27 @@ impl Located {
             provenance,
         })
     }
+}
+
+/// The project root a manifest at `config` anchors: the directory holding
+/// `.mmz` when the config sits directly inside one, otherwise the config's own
+/// directory.
+///
+/// `config` is expected to be canonical when this comes from [`Located::at`];
+/// `init` calls it before the file exists, where canonicalization is not yet
+/// possible but parent-directory spelling is already settled.
+pub(crate) fn project_root(config: &Path) -> Result<PathBuf> {
+    let parent = config
+        .parent()
+        .ok_or_else(|| Error::Internal("config path has no project root".to_owned()))?;
+    let root = if parent.file_name().is_some_and(|name| name == CONFIG_DIR) {
+        parent
+            .parent()
+            .ok_or_else(|| Error::Internal("config path has no project root".to_owned()))?
+    } else {
+        parent
+    };
+    Ok(root.to_path_buf())
 }
 
 #[cfg(test)]

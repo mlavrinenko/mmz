@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::{Invocation, execute};
 use crate::clock::Clock;
+use crate::config::Config;
 use crate::disable::Disable;
 use crate::report::Report;
 
@@ -14,9 +15,11 @@ fn run(argv: &[String], cwd: &Path) -> crate::error::Result<u8> {
 }
 
 fn run_with(argv: &[String], cwd: &Path, disable: Disable) -> crate::error::Result<u8> {
+    let config = Config::discover();
     execute(&Invocation {
         argv,
         cwd,
+        config: &config,
         clock: Clock::resolve()?,
         disable,
         report: Report::off(),

@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::clock::Clock;
+use crate::config::Config;
 use crate::error::{Error, Result};
 use crate::manifest::Manifest;
 use crate::status::{self, Assessment, Records, Shared, expansion_state};
@@ -69,8 +70,9 @@ impl Verdict {
     }
 }
 
-/// Evaluates freshness against the nearest manifest above `cwd`, running
-/// nothing. A parametric rule (a `{scope}`-fanned `name`) expands exactly as
+/// Evaluates freshness against the nearest manifest above `cwd` — or the
+/// manifest `MMZ_CONFIG` names when set — running nothing. A parametric rule
+/// (a `{scope}`-fanned `name`) expands exactly as
 /// `mmz --status` does: one [`Verdict`] per file its scope resolves to,
 /// keyed on that expansion's concrete identity rather than the rule's literal
 /// template name.
@@ -102,8 +104,23 @@ impl Verdict {
 /// aged against it), or a resolution/hashing error when a rule's inputs cannot
 /// be read.
 pub fn evaluate(cwd: &Path, argv: Option<&[String]>, tags: &[String]) -> Result<Vec<Verdict>> {
+    evaluate_with_config(cwd, argv, tags, &Config::resolve(None))
+}
+
+/// Like [`evaluate`], with the manifest selection resolved by the caller.
+///
+/// # Errors
+///
+/// Same as [`evaluate`], with [`Error::ManifestUnreadable`] when an explicit
+/// config path cannot be read.
+pub fn evaluate_with_config(
+    cwd: &Path,
+    argv: Option<&[String]>,
+    tags: &[String],
+    config: &Config,
+) -> Result<Vec<Verdict>> {
     let now = Clock::resolve()?;
-    let located = Manifest::locate(cwd)?;
+    let located = config.locate(cwd)?;
     let manifest = &located.manifest;
     let base = located.root.as_path();
     let cache_dir = base.join(&manifest.cache_dir);

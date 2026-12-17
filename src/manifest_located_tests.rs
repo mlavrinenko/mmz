@@ -5,7 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::manifest::Manifest;
+use crate::config::Config;
+use crate::error::Error;
+use crate::manifest::{Located, Manifest};
 use crate::provenance::Provenance;
 
 /// Writes `body` to `relative` under `dir`, creating parent directories as
@@ -25,6 +27,43 @@ fn write(dir: &Path, relative: &str, body: &str) -> PathBuf {
 /// deliberately.
 fn canonical(dir: &tempfile::TempDir) -> PathBuf {
     dir.path().canonicalize().expect("canonicalize")
+}
+
+/// An explicit manifest outside `.mmz` anchors its relative inputs and cache at
+/// its own directory, while one directly inside `.mmz` keeps the old parent-of-
+/// `.mmz` root.
+#[test]
+fn explicit_config_roots_at_its_directory_unless_it_sits_in_dot_mmz() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let base = canonical(&dir);
+    let explicit = write(&base, "mmz.yaml", "commands:\n  - name: sh\n");
+    let located = Config::at(&explicit)
+        .locate(&base)
+        .expect("locate explicit");
+    assert_eq!(located.root, base, "explicit config roots at its directory");
+    assert_eq!(located.path, explicit, "the config path is canonical");
+
+    let inside = write(&base, ".mmz/custom.yaml", "commands:\n  - name: sh\n");
+    let nested = Located::at(&inside).expect("locate inside .mmz");
+    assert_eq!(
+        nested.root, base,
+        "a config inside .mmz roots at its parent"
+    );
+}
+
+#[test]
+fn a_missing_explicit_config_is_unreadable_rather_than_discovered() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let base = canonical(&dir);
+    write(&base, ".mmz/config.yaml", "commands:\n  - name: sh\n");
+    let err = Config::at("missing.yaml")
+        .locate(&base)
+        .expect_err("an explicit missing path never falls back to discovery");
+    assert!(matches!(err, Error::ManifestUnreadable { .. }));
+    assert!(
+        err.to_string().contains("missing.yaml"),
+        "names the path as given: {err}"
+    );
 }
 
 /// The invariant the whole type exists to hold: a root reached through a

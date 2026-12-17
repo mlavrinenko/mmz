@@ -1,13 +1,15 @@
 //! `mmz` is a memoized command runner.
 //!
 //! Prefix any command with `mmz`. A `.mmz/config.yaml` manifest declares named input
-//! scopes and command rules that reference them. When the invoked command
-//! matches a rule and that rule's inputs are byte-for-byte unchanged since the
-//! command last succeeded, `mmz` skips execution and exits 0; otherwise it runs
-//! the command, streams its output, and records the new state on success. A
-//! rule may also declare `outputs` — literal artifact paths whose absence voids
-//! the record, however the inputs hash (see [`outputs`]) — and draw an input
-//! from a named command's stdout rather than a file (see [`probe`]).
+//! scopes and command rules that reference them; `--config <path>` or
+//! `MMZ_CONFIG` can name another manifest (see [`config`]). When the invoked
+//! command matches a rule and that rule's inputs are byte-for-byte unchanged
+//! since the command last succeeded, `mmz` skips execution and exits 0;
+//! otherwise it runs the command, streams its output, and records the new state
+//! on success. A rule may also declare `outputs` — literal artifact paths whose
+//! absence voids the record, however the inputs hash (see [`outputs`]) — and
+//! draw an input from a named command's stdout rather than a file (see
+//! [`probe`]).
 //!
 //! The cache identity is the matched rule, so the operator controls
 //! granularity through how specifically rules are written. State lives in a
@@ -33,7 +35,8 @@
 //! records, and [`Manifest`] loads and validates a `.mmz/config.yaml` for callers
 //! that want the parsed model directly.
 //!
-//! Modules: the manifest ([`manifest`]), fragment import resolution and merge
+//! Modules: the manifest ([`manifest`]), manifest-path resolution ([`config`]),
+//! fragment import resolution and merge
 //! ([`compose`]), `imports:` path resolution ([`import_paths`]), the source
 //! of every scope, probe and command a merge produces ([`provenance`]),
 //! pattern resolution ([`resolve`]), content hashing ([`hashing`]),
@@ -63,6 +66,7 @@ pub mod ast;
 pub mod cache;
 pub mod clock;
 pub mod compose;
+pub mod config;
 pub mod disable;
 pub mod dump;
 pub mod engine;
@@ -110,6 +114,6 @@ mod selection;
 /// reaches a library caller's signature.
 mod signals;
 
-pub use engine::run;
+pub use engine::{run, run_with_config};
 pub use error::{Error, Result};
 pub use manifest::Manifest;

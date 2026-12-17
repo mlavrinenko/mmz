@@ -77,13 +77,29 @@ on field names.
 
 = Environment
 
-`mmz` reads three variables out of the environment. One pins the times it writes
-down, one runs a command it would have skipped, and one tells a script which of
-the two a run did.
+`mmz` reads four variables out of the environment. One locates the manifest,
+one pins the times it writes down, one runs a command it would have skipped, and
+one tells a script which of the two a run did.
 
+/ #raw("MMZ_CONFIG"): path to the manifest to use instead of `.mmz/config.yaml`.
 / #raw("MMZ_NOW"): pin "now" to a Unix epoch in seconds.
 / #raw("MMZ_DISABLE"): `1` runs every wrapped command instead of skipping it.
 / #raw("MMZ_REPORT"): a file a wrapped run writes `skipped` or `ran` to.
+
+== MMZ_CONFIG
+
+Selects the manifest without passing `--config <path>` (which wins when both are
+set). A relative path resolves against the working directory, and empty or unset
+falls back to discovery. A named file that does not exist is a manifest error
+(exit 4), never a fallback to `.mmz/config.yaml`.
+
+```bash
+MMZ_CONFIG=mmz.yaml mmz cargo test
+```
+
+The config file's directory is the project root for relative scopes, probes,
+outputs and `cache_dir`; a config directly inside `.mmz` still roots at the
+directory holding `.mmz`, so `.mmz/config.yaml` behaves exactly as before.
 
 == MMZ_NOW
 

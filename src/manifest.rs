@@ -484,6 +484,7 @@ fn push_unique(into: &mut Vec<String>, items: &[String]) {
 #[path = "manifest_located.rs"]
 mod located;
 pub use located::Located;
+pub(crate) use located::project_root;
 
 #[cfg(test)]
 #[path = "manifest_tests.rs"]

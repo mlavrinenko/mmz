@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `--config <path>` and `MMZ_CONFIG=<path>` name the manifest to use instead of
+  searching upward for `.mmz/config.yaml`. `--config` wins when both are set, a
+  relative path resolves against the working directory, empty or unset
+  `MMZ_CONFIG` leaves discovery alone, and a missing explicit file exits 4 rather
+  than falling back. The config file's directory is the project root (a config
+  directly inside `.mmz` still roots at the directory holding `.mmz`), so
+  scopes, probes, outputs and `cache_dir` resolve as expected. `--init`
+  scaffolds the named path, and the other actions honour the selection too.
+- Library: `mmz::config::Config` resolves the choice, and `run_with_config` plus
+  `*_with_config` variants on status, freshness, prune, import, dump and init
+  take it explicitly; the existing entry points honour `MMZ_CONFIG`.
+
 ## [0.15.1] - 2026-10-28
 
 ### Fixed

@@ -13,6 +13,7 @@ use std::path::Path;
 use std::process::{Command, ExitStatus};
 
 use crate::clock::Clock;
+use crate::config::Config;
 use crate::disable::{self, Disable};
 use crate::error::{Error, Result};
 use crate::manifest::{Command as Rule, Manifest, StrictCase};
@@ -39,6 +40,7 @@ struct Digested {
 struct Invocation<'a> {
     argv: &'a [String],
     cwd: &'a Path,
+    config: &'a Config,
     clock: Clock,
     disable: Disable,
     report: Report,
@@ -48,6 +50,8 @@ struct Invocation<'a> {
 ///
 /// Returns the exit code to propagate. Input globs resolve relative to the
 /// manifest's directory; the command itself runs in `cwd` with inherited stdio.
+/// The manifest is the one `MMZ_CONFIG` names when set, otherwise the nearest
+/// `.mmz/config.yaml` above `cwd`.
 ///
 /// # Errors
 ///
@@ -62,6 +66,18 @@ struct Invocation<'a> {
 /// usual; only the skip is gone. With `MMZ_REPORT` set, the decision is written
 /// to that file, and [`Error::ReportWrite`] stops the run when it cannot be.
 pub fn run(argv: &[String], cwd: &Path) -> Result<u8> {
+    run_with_config(argv, cwd, &Config::resolve(None))
+}
+
+/// Like [`run`], with the manifest selection resolved by the caller — how the
+/// CLI passes `--config` so it wins over `MMZ_CONFIG`, and how a library caller
+/// names a manifest directly.
+///
+/// # Errors
+///
+/// Same as [`run`], with [`Error::ManifestUnreadable`] when an explicit config
+/// path cannot be read.
+pub fn run_with_config(argv: &[String], cwd: &Path, config: &Config) -> Result<u8> {
     // Resolved before anything else, and once: a record this invocation writes
     // is stamped from the clock, and a malformed pin or switch is a
     // misconfigured invocation — caught before the wrapped command runs rather
@@ -69,6 +85,7 @@ pub fn run(argv: &[String], cwd: &Path) -> Result<u8> {
     let call = Invocation {
         argv,
         cwd,
+        config,
         clock: Clock::resolve()?,
         disable: Disable::resolve()?,
         report: Report::resolve(),
@@ -81,7 +98,7 @@ pub fn run(argv: &[String], cwd: &Path) -> Result<u8> {
 /// the only other way to set it, and a test that read it would change verdict
 /// whenever its runner happened to export `MMZ_DISABLE`.
 fn execute(call: &Invocation) -> Result<u8> {
-    let located = Manifest::locate(call.cwd)?;
+    let located = call.config.locate(call.cwd)?;
     let manifest = &located.manifest;
     let base = located.root.as_path();
     let matches = parametric::resolve_matches(manifest, base, call.argv)?;

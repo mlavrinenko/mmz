@@ -30,10 +30,11 @@ let argv = vec!["cargo".to_owned(), "test".to_owned()];
 std::process::exit(mmz::run(&argv, std::path::Path::new("."))?.into());
 ```
 
-`mmz::run` does what the prefix does: find the nearest manifest above `cwd`,
-match `argv` to a rule, resolve and hash its inputs, and either return the
-recorded exit code without running anything or run the command and record the
-result on success.
+`mmz::run` does what the prefix does: find the manifest (`MMZ_CONFIG` when set,
+otherwise the nearest one above `cwd`), match `argv` to a rule, resolve and hash
+its inputs, and either return the recorded exit code without running anything or
+run the command and record the result on success. A caller that has its own
+manifest path uses `mmz::run_with_config` with an `mmz::config::Config`.
 
 = The rest of the surface
 
@@ -41,6 +42,9 @@ result on success.
   columns: 2,
   table.header([Item], [What it is for]),
   [`mmz::run`], [Memoize one invocation; returns its exit code.],
+  [`mmz::config::Config`],
+  [Explicit manifest path or discovery; `--config`/`MMZ_CONFIG`.],
+
   [`mmz::status`], [The freshness report `--status` renders, as data.],
   [`mmz::prune`], [Sweep records whose rule no longer exists.],
   [`mmz::freshness`], [The `--is-fresh` verdicts, one per rule or expansion.],

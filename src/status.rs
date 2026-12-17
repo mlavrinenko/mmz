@@ -22,6 +22,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::clock::Clock;
+use crate::config::Config;
 use crate::error::{Error, Result};
 use crate::manifest::{Command, Manifest};
 use crate::provenance::Provenance;
@@ -121,7 +122,9 @@ pub(crate) use verdict::{Assessment, State};
 
 /// Builds the human-readable status table for the manifest governing `cwd`.
 /// When `tags` is non-empty, only rules carrying every listed tag are
-/// reported (an AND filter; untagged rules are skipped).
+/// reported (an AND filter; untagged rules are skipped). The manifest is the
+/// one `MMZ_CONFIG` names when set, otherwise the nearest
+/// `.mmz/config.yaml` above `cwd`.
 ///
 /// # Errors
 ///
@@ -129,7 +132,17 @@ pub(crate) use verdict::{Assessment, State};
 /// cannot be loaded, a resolution error when a rule's globs are invalid, or
 /// [`Error::InvalidNow`] when `MMZ_NOW` is not a Unix epoch.
 pub fn report(cwd: &Path, tags: &[String]) -> Result<String> {
-    let report = collect(cwd, tags)?;
+    report_with_config(cwd, tags, &Config::resolve(None))
+}
+
+/// Like [`report`], with the manifest selection resolved by the caller.
+///
+/// # Errors
+///
+/// Same as [`report`], with [`Error::ManifestUnreadable`] when an explicit
+/// config path cannot be read.
+pub fn report_with_config(cwd: &Path, tags: &[String], config: &Config) -> Result<String> {
+    let report = collect(cwd, tags, config)?;
     if report.rules.is_empty() {
         return Ok(format!("{}\n", report.empty_note));
     }
@@ -144,7 +157,17 @@ pub fn report(cwd: &Path, tags: &[String]) -> Result<String> {
 ///
 /// Same as [`report`], plus [`Error::Internal`] if serialization fails.
 pub fn report_json(cwd: &Path, tags: &[String]) -> Result<String> {
-    let report = collect(cwd, tags)?;
+    report_json_with_config(cwd, tags, &Config::resolve(None))
+}
+
+/// Like [`report_json`], with the manifest selection resolved by the caller.
+///
+/// # Errors
+///
+/// Same as [`report_json`], with [`Error::ManifestUnreadable`] when an explicit
+/// config path cannot be read.
+pub fn report_json_with_config(cwd: &Path, tags: &[String], config: &Config) -> Result<String> {
+    let report = collect(cwd, tags, config)?;
     let text = serde_json::to_string_pretty(&report)
         .map_err(|err| Error::Internal(format!("serializing status json: {err}")))?;
     Ok(format!("{text}\n"))
@@ -153,9 +176,9 @@ pub fn report_json(cwd: &Path, tags: &[String]) -> Result<String> {
 /// Resolves the manifest and computes every rule's status once, for either
 /// rendering to consume. When `tags` is non-empty, a rule is skipped unless
 /// it carries every listed tag.
-fn collect(cwd: &Path, tags: &[String]) -> Result<Report> {
+fn collect(cwd: &Path, tags: &[String], config: &Config) -> Result<Report> {
     let now = Clock::resolve()?;
-    let located = Manifest::locate(cwd)?;
+    let located = config.locate(cwd)?;
     let manifest = &located.manifest;
     let base = located.root.as_path();
 

@@ -36,6 +36,19 @@
       The separator is consumed, so the rule matched is the command after it.
     ],
   ),
+  "--config": (
+    summary: [Use the manifest at `<path>` instead of searching upward for
+      `.mmz/config.yaml`.],
+    detail: [
+      A leading option, before a wrapped command or action: `--config=<path>`
+      works too, and repeating it keeps the last value. It wins over
+      `MMZ_CONFIG`, and a relative path resolves against the working directory.
+      A missing explicit file is a manifest error (exit 4), never a fallback to
+      discovery. The config file's directory is the project root -- a config
+      directly inside `.mmz` still roots at the directory holding `.mmz` -- so
+      relative scopes, probes, outputs and `cache_dir` resolve against it.
+    ],
+  ),
   "--init": (
     summary: [Scaffold `.mmz/config.yaml` and `.mmz/.gitignore` in the current
       directory.],
@@ -43,7 +56,10 @@
       Refuses to overwrite an existing manifest (exit 2). Everything mmz needs
       lives under the one `.mmz/` directory: the tracked config, plus a
       `.gitignore` that ignores the cache — so a project gains one entry and its
-      root `.gitignore` stays untouched.
+      root `.gitignore` stays untouched. With `--config` or `MMZ_CONFIG`, the
+      starter manifest is written at that path instead, creating its parent
+      directory when needed; the cache `.gitignore` still sits under `.mmz` at
+      the project root the manifest defines.
     ],
   ),
   "--status": (

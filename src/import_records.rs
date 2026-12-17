@@ -11,8 +11,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::config::Config;
 use crate::error::{Error, Result};
-use crate::manifest::Manifest;
 use crate::{cache, prune};
 
 /// Imports into the checkout governing `cwd` the cache records of the checkout
@@ -22,6 +22,8 @@ use crate::{cache, prune};
 ///
 /// A record is taken when its rule exists in this checkout's merged manifest
 /// and the record held here is not newer. Everything else is skipped silently.
+/// The manifest is the one `MMZ_CONFIG` names when set, otherwise the nearest
+/// `.mmz/config.yaml` above `cwd`.
 ///
 /// # Errors
 ///
@@ -30,7 +32,17 @@ use crate::{cache, prune};
 /// `.mmz/` directory, [`Error::ImportSelf`] when it resolves to this checkout,
 /// or [`Error::CacheIo`] when a record cannot be listed or written.
 pub fn import(cwd: &Path, from: &Path) -> Result<String> {
-    let located = Manifest::locate(cwd)?;
+    import_with_config(cwd, from, &Config::resolve(None))
+}
+
+/// Like [`import`], with the manifest selection resolved by the caller.
+///
+/// # Errors
+///
+/// Same as [`import`], with [`Error::ManifestUnreadable`] when an explicit
+/// config path cannot be read.
+pub fn import_with_config(cwd: &Path, from: &Path, config: &Config) -> Result<String> {
+    let located = config.locate(cwd)?;
     let manifest = &located.manifest;
     let base = located.root.as_path();
     let source = checkout(cwd, from, base)?;
