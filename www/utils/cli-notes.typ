@@ -22,10 +22,9 @@
       integration and no `--no-memo` flag: a bare command without `mmz` is
       simply unmemoized, and `MMZ_DISABLE=1` makes a wrapped one run anyway.
 
-      On a hit, nothing runs and the exit code is 0. On a miss the command runs
-      with its stdout and stderr streamed through untouched, and its outcome is
-      recorded. Only an exit 0 records a pass, so a failing command never
-      becomes a claim that the work is done.
+      Configured probes run even on a hit. A hit skips the wrapped command and
+      exits 0. On a miss the command runs with its stdout and stderr streamed
+      through untouched. Only an exit 0 records a pass.
     ],
   ),
   "--": (

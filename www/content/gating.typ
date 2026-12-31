@@ -19,31 +19,29 @@
 `mmz <command>` runs a stale command. `mmz --is-fresh -- <command>` refuses it:
 
 - exit 0 when the rule is already fresh,
-- exit 1 when it is not,
-- and nothing runs either way.
+- exit 1 when it is not.
+
+Neither case runs the wrapped command. Any configured #link(u("/inputs/"))[probes]
+still run and can fail the gate.
 
 With no command, `mmz --is-fresh` gates every rule in the manifest at once.
 
-That is what a hook wants. A pre-push check can require that an expensive suite
-was already run and memoized, without paying to run it at the least convenient
-moment:
+A Git `pre-push` hook can block a push without starting an expensive VM suite.
+The gate checks files in the working tree, not the commits being pushed:
 
 ```bash
-# pre-push: refuse the push if the VM checks were not run, but never run them here
-mmz --is-fresh -- just check-vm || {
-  echo "stale: run 'just check-vm' first" >&2
-  exit 1
-}
+#!/bin/sh
+exec mmz --is-fresh -- just check-vm
 ```
+
+Run `mmz just check-vm` to record a pass. A bare `just check-vm` won't update
+this rule's record.
 
 A non-fresh gate prints one line per offender, naming the rule and why it would
 re-run:
 
 #transcript("is-fresh-stale.txt")
 
-The trailing hint matters more than it looks. `mmz` only observes commands it
-wraps, so running the check by hand records nothing and leaves the rule exactly
-as stale as it found it. The gate says so rather than letting someone loop.
 
 = Tags
 
@@ -128,11 +126,9 @@ This repository is the worked example. `.mmz/config.yaml` tags every
 mmz --is-fresh --tag gate
 ```
 
-which passes only when every gate-tagged rule last succeeded with its inputs
-unchanged. So "done" means the build actually passed against this worktree —
-asserted, not claimed — and asserting it costs nothing, because the assertion is
-a hash comparison rather than a re-run. Run `just check` to record a pass, then
-flip; `--force` waives the gate and records the waiver.
+The gate checks the inputs and probes for every tagged rule without rerunning
+its recipe. Run `just check` to record a pass, then flip the task to done.
+`--force` waives the gate and records the waiver.
 
 = Where to go next
 
