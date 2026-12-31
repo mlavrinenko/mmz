@@ -13,6 +13,7 @@
     src: "https://raw.githubusercontent.com/mlavrinenko/mmz/main/www/assets/images/logo.svg",
     alt: "",
     width: "40",
+    align: "middle",
   ))
   mmz
 ]

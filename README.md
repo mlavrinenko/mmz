@@ -1,6 +1,6 @@
 <!-- Generated from docs/src/readme.typ by `just docs md`. Do not edit; edit the source. -->
 
-<h1 align="center"><img src="https://raw.githubusercontent.com/mlavrinenko/mmz/main/www/assets/images/logo.svg" alt="" width="40" /> mmz</h1>
+<h1 align="center"><img src="https://raw.githubusercontent.com/mlavrinenko/mmz/main/www/assets/images/logo.svg" alt="" width="40" align="middle" /> mmz</h1>
 
 [<img src="https://github.com/mlavrinenko/mmz/actions/workflows/ci.yml/badge.svg" alt="CI" />](https://github.com/mlavrinenko/mmz/actions/workflows/ci.yml) [<img src="https://img.shields.io/crates/v/mmz.svg" alt="crates.io" />](https://crates.io/crates/mmz) [<img src="https://img.shields.io/crates/l/mmz.svg" alt="License: MIT" />](LICENSE-MIT) [<img src="https://img.shields.io/badge/contributions-welcome-brightgreen.svg" alt="Contributions welcome" />](CONTRIBUTING.md)
 
