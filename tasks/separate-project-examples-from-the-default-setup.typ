@@ -29,8 +29,8 @@
       cheap-delegation: neutral,
     ),
   ),
-  assignee: "agent",
   status: done(2026, 12, 31),
+  assignee: "agent",
 )
 
 == Problem
@@ -71,4 +71,3 @@
 == Dogfood
 
 `just check` builds the site and Markdown copies and runs the CLI regression test.
-
