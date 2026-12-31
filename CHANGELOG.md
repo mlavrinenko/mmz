@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `mmz --init` now starts with empty `scopes` and `commands` instead of a
   `cargo test` rule. Existing configs are unchanged.
 
+### Fixed
+
+- Brace alternatives like `{a,b}.rs` now match both inputs even without a
+  wildcard. Previously they could silently drop files from a rule's digest.
+  Such patterns are now rejected in `outputs`, which requires literal paths.
+
 ## [0.17.0] - 2026-12-17
 
 ### Added

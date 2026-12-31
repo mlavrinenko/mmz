@@ -10,9 +10,8 @@
 //! stop being valid: a rule is fresh only when its inputs still hash the same
 //! AND every declared output exists.
 //!
-//! Existence only. mmz never hashes an output: the input digest already proves
-//! that an existing artifact is the one those inputs produced, so hashing would
-//! buy tamper detection alone — a different feature with a different cost.
+//! Existence only. The input digest says nothing about an artifact edited or
+//! replaced since the run. mmz never hashes outputs.
 //!
 //! Outputs are paths, not patterns. Each is stat-ed directly and never walked,
 //! so neither the manifest-level `gitignore` filter nor a per-scope override
@@ -139,12 +138,18 @@ mod tests {
     #[test]
     fn literal_paths_validate() {
         validate("just cover", &paths(&["target/coverage/lcov.info"])).expect("literal path is ok");
+        validate("just cover", &paths(&["out/{name}.txt"])).expect("not an alternation");
         validate("just cover", &[]).expect("no outputs is ok");
     }
 
     #[test]
     fn a_glob_metacharacter_is_rejected_as_never_matching() {
-        for pattern in ["target/*.info", "target/?.info", "target/[ab].info"] {
+        for pattern in [
+            "target/*.info",
+            "target/?.info",
+            "target/[ab].info",
+            "target/{a,b}.info",
+        ] {
             let err = validate("just cover", &paths(&[pattern])).expect_err("glob rejected");
             let message = err.to_string();
             assert!(

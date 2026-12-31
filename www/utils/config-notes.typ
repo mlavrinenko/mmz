@@ -208,8 +208,8 @@
   ],
   gitignore: [
     On by default because an input set should never contain build output.
-    Explicitly listed literal paths are always kept, `.git` is never traversed,
-    and symlinks are not followed.
+    Literal inputs bypass this filter. The walk skips `.git` and symlinked
+    directories but includes symlinks to regular files.
   ],
   cache_dir: [
     Derived, throwaway state — never commit it. Relative to the project root

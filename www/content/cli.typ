@@ -40,8 +40,9 @@ command's trap exits 0.
 
 #exit-code-table
 
-Distinguishing them matters for the two that write no record — 5 and 6 — because
-they are the cases where a run happened and deliberately left no claim behind.
+These codes can overlap with the command's own exit code. Check stderr: when
+`mmz` reports a missing output (`5`), the command already succeeded. When a
+probe fails (`6`), the command hasn't started. Neither writes a new record.
 
 = Rule states
 
@@ -59,8 +60,7 @@ they are the cases where a run happened and deliberately left no claim behind.
 
 = JSON output
 
-`--status=json` reports every rule with its resolved inputs and their hashes,
-plus what the record saw, so a disagreement is diffable rather than guessable:
+To see which rules aren't fresh, including their current inputs and hashes:
 
 ```bash
 mmz --status=json | jq '.rules[] | select(.state != "fresh")'
@@ -71,8 +71,9 @@ JSON Schema, so a consumer can validate what it parses instead of pattern-matchi
 on field names.
 
 #callout("note")[
-  This is the form to reach for when a rule is stale and the question is _which
-  input moved_. The resolved set and the recorded set are both in there.
+  `inputs` lists current files and hashes. The cached record stores a combined
+  digest, not a previous file list. To compare individual files, save the JSON
+  after a passing run and diff it against a later report.
 ]
 
 = Environment
@@ -140,7 +141,8 @@ other run's, and the record it leaves is a pass `--is-fresh` accepts, so a force
 gate can still close a task. Matching, `strict`, probes and `outputs` behave as
 they do without it.
 
-`--is-fresh` and `--status` run nothing, so they ignore the variable.
+`--is-fresh` and `--status` ignore the variable. They resolve inputs, including
+probes, but don't run the wrapped commands.
 
 #callout("note")[
   Unset, empty and `0` are off. Any other value, `yes` and `true` included, is

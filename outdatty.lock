@@ -9,10 +9,10 @@ groups:
       www/sizes.yaml: f10ea58e18fbf03b67fc551b02b92f294e394ef6ac39b0327ec56bd83e0dea0b
   cli-prose:
     source:
-      src/main.rs: 8b51ea97dea503c0cf2fa643f2c1a2bc56985a90be39f9346c5219c858080bb3
+      src/main.rs: 163df32f8cf8733b5ff29e3e3ea8d808957d43233529c9ff45bd0369af661834
     dependents:
-      www/utils/cli-notes.typ: 19c0a7c6dd3db898bef443c8dc97cd171d72a70ab466cd9aecf695718a5e16c3
-      www/utils/exit-code-notes.typ: 0bdc0f2a33b17425a262bcc0724f932e545d08cfe04c1261ef5e1acb8b561b6c
+      www/utils/cli-notes.typ: 214bafdcbb98710179dadffd5299f620c3b7348909f7d6267b6cbee6ee50b1d6
+      www/utils/exit-code-notes.typ: 187ba493da2e9e4daadbf28a17fa9952b57fdd838b97fa2aeda22c98218c0c3f
   dev-shell:
     source:
       .config/wt.toml: 326ece11a99b6e0e03333d52732862c0390a4afb9678bf99c8e63756c25b5d85
@@ -54,7 +54,7 @@ groups:
     source:
       schema/mmz.schema.json: 27f16ee5297d29274dc17838114c1a985b32244c449cabd6234741efae465968
     dependents:
-      www/utils/config-notes.typ: 288212987a0e575f7667e0c05201ddb6e6d4daf67ecfd87d0183ac95c92e57bb
+      www/utils/config-notes.typ: 793f83bc78bfc941daa1e5e18a5ef65bb261516770f0d6fe521c863a85832757
   manifest-schema:
     source:
       src/manifest.rs: e3d08f0bd56a213971fd42870a1f7312452f86d275d3ac56d72d27dfcfc6f5dc
@@ -68,7 +68,7 @@ groups:
     source:
       Cargo.toml: 3646e73db78894314652cecce6e57cfd224315e8dce7609972b3cea345435597
     dependents:
-      CHANGELOG.md: 087481352ff5fdf95e69db746ab46ac62b3da4c8de55309841c2392deb3cd063
+      CHANGELOG.md: de85200cf95a7794cdaeea19a2ae5c78e16b0e168aed963e3b93d36fabacb520
   status-schema:
     source:
       src/status.rs: 9bbfb37d0f75a28440410506e7c80792171f55ac5fbe75bb3a6a48f9e927e426

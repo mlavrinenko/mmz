@@ -10,7 +10,12 @@ use crate::error::{Error, Result};
 /// Returns true if `pattern` contains glob metacharacters.
 #[must_use]
 pub fn is_glob(pattern: &str) -> bool {
-    pattern.chars().any(|ch| matches!(ch, '*' | '?' | '['))
+    // A standalone `{name}` can be a literal filename, including in `outputs`.
+    pattern.contains(['*', '?', '['])
+        || pattern.split('{').skip(1).any(|part| {
+            part.split_once('}')
+                .is_some_and(|(choices, _)| choices.contains(','))
+        })
 }
 
 /// A set of patterns, the patterns left out of them, and the ignore setting
@@ -292,6 +297,18 @@ mod tests {
     fn detects_glob_patterns() {
         assert!(is_glob("src/*.rs"));
         assert!(!is_glob("plain/path.rs"));
+        assert!(!is_glob("plain/{name}.rs"));
+    }
+
+    #[test]
+    fn brace_alternatives_expand_without_another_wildcard() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        for name in ["common.txt", "a.rs", "b.rs", "other.rs"] {
+            touch(dir.path(), name);
+        }
+        let patterns = ["common.txt".to_owned(), "{a,b}.rs".to_owned()];
+        let found = expand(&patterns, dir.path(), true).expect("resolve alternatives");
+        assert_eq!(found, ["a.rs", "b.rs", "common.txt"]);
     }
 
     #[test]

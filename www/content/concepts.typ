@@ -187,8 +187,7 @@ would conflate invocations that do genuinely different work. See
   [The existence of a declared output], [The contents of that output],
 )
 
-The right-hand column is not a backlog. Hashing an output would buy tamper
-detection and nothing else — the input digest already proves an existing artifact
-is the one those inputs produced — and inferring dependencies by tracing syscalls
-would trade an explicit, reviewable declaration for a heuristic that fails
-silently on the platform you did not test.
+An output can still exist after another command overwrites it. If you need to
+verify its contents, an existence check alone won't do that. And because the
+inputs are explicit, a command that starts using another file needs a rule
+that covers that file too.

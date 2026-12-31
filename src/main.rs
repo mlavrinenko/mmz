@@ -24,7 +24,7 @@ Usage:
     mmz --status=json [--tag t]...    the same as JSON, with each rule's inputs and hashes
     mmz --status=json-schema          print the JSON Schema for --status=json
     mmz --is-fresh [--tag t]... [-- cmd]
-                                      exit 0 if cmd's rule (or every/tagged rule) is fresh; runs nothing
+                                      exit 0 if selected rules are fresh; runs probes, not wrapped commands
     mmz --prune                       delete cache records whose rule no longer exists
     mmz --import <dir>                copy cache records in from another checkout of this repo
     mmz --schema                      print the config JSON Schema

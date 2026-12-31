@@ -54,10 +54,9 @@ way a record can stop being valid.
 
 `mmz` never hashes an output.
 
-The input digest already proves that an existing artifact is the one those
-inputs produced, so hashing would buy tamper detection alone — catching a
-hand-edited artifact. That is a different feature with a different cost, and it
-is deliberately left out.
+A matching input digest does not prove that the file on disk came from that
+run. Editing or replacing an output in place won't trigger a rerun. If its
+contents matter, check them separately.
 
 Outputs are literal paths relative to the project root, stat-ed directly and
 never walked:
@@ -80,9 +79,9 @@ never walked:
 
 #transcript("is-fresh-missing-output.txt")
 
-And `--status=json` reports the state as `missing_output`, with the outputs the
-recorded run promised under `cached.outputs` — a record remembers what it
-declared, so a missing artifact is reported against the run that promised it.
+In `--status=json`, `state` is `"missing-output"` and `missing_output` is the
+first missing path from the current rule. `cached.outputs` lists the outputs
+declared when the record was written.
 
 #callout("note")[
   A wrong _reason_ sends a reader to look at the wrong thing. "Inputs changed"

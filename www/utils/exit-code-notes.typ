@@ -24,8 +24,8 @@
     meaning: [`--is-fresh`: the targeted rule — or some rule in the gated set —
       is not fresh.],
     detail: [
-      Reserved for the gate verdict, never for an error. Every offending rule is
-      named on stderr with the reason it would re-run.
+      The gate names each offending rule on stderr with the reason it would
+      re-run. A wrapped command can also return `1` on its own.
     ],
   ),
   "2": (

@@ -33,18 +33,16 @@ commands:
     inputs: [docs]
 ```
 
-Globs follow the common convention: `*` stays within a directory, `**` crosses
-directories. A rule's file set is the union of its scopes' globs, resolved fresh
-on every invocation, so when `rust` grows a `build.rs`, every rule naming it gets
-the fix at once.
+`*` stays within a directory, `**` crosses directories, and `{a,b}.rs` matches
+`a.rs` or `b.rs`. A rule uses the union of its scopes, resolved on every run.
 
 = The gitignore filter
 
 Glob expansion skips git-ignored paths by default, which keeps build output out
 of an input set: without it, `["**/*.rs"]` would sweep up generated sources
-under `target/`, and every rule naming it would bust on its own output. `.git`
-is never traversed and symlinks are not followed. A literal path is always kept,
-even when a broad ignore rule covers it.
+under `target/`, and every rule naming it would bust on its own output. The walk
+skips `.git` and symlinked directories, but includes symlinks to regular files.
+Literal paths bypass the gitignore filter.
 
 #callout("note")[
   A scope that resolves to _zero_ files is an error by default (`no_inputs`),
@@ -178,11 +176,12 @@ wrong.
 
 == Mechanics
 
-`run` is executed by `sh -c` from the project root — the directory holding
-`.mmz`, unless `root:` names another — with stdin closed, so a probe waiting on input
-fails instead of hanging a gate, and with stderr captured for the failure message. A
-`file` path resolves against that same root, the base scope globs use, and is read
-directly: the `gitignore` filter never applies, since a probe names one file explicitly.
+`run` probes start at the project root with stdin closed and stderr captured
+for diagnostics. The default shell is `sh -c`. On Windows without `sh`, set
+`probe_shell: ["cmd.exe", "/D", "/C"]` and write the `run` lines for that shell.
+
+A `file` probe reads the named file directly, relative to the same root.
+Neither `probe_shell` nor the `gitignore` filter applies.
 
 == Which environment a probe measures
 

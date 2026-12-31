@@ -67,14 +67,13 @@ commands:
     inputs: [rust]
 ```
 
-Now only the bare `cargo test` matches; `cargo test --release` falls through to
-the next rule, or to the `no_match` case.
+Only the bare `cargo test` matches this rule. For `cargo test --release`,
+matching continues. A later `cargo` prefix rule would match and use its own
+record. Give the release run a separate rule before that fallback if the two
+must not share a result.
 
-#callout("note")[
-  `exact` only ever _narrows_ a rule, so it can never cause a wrongful skip. An
-  invocation it no longer matches is an error under the default `strict`, or runs
-  unmemoized when that case is relaxed — never a silent hit on the wrong record.
-]
+If no rule matches, `no_match` applies: an error by default, or an unmemoized
+run if you relaxed it.
 
 = Parametric rules
 

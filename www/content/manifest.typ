@@ -48,9 +48,8 @@ from, and it is what the `$schema` line `mmz --init` writes points at:
 #raw(schema-url)
 
 #callout("note")[
-  The `$schema` URL is pinned to the `v#PKG_VERSION` tag rather than `main`, so a
-  project keeps validating against the schema its mmz was built for. Two projects
-  on different mmz versions each validate correctly.
+  The `$schema` URL points to #raw("v" + PKG_VERSION), not `main`. Each project
+  validates against the version that wrote its config.
 ]
 
 #for group in groups {

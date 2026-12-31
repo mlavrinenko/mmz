@@ -43,8 +43,7 @@ mmz --schema                      # the manifest schema
 
 The state vocabulary is small and total: `fresh`, `stale`, `never`, `failed`,
 `no-inputs`, `missing-output`, `expired` — see #link(u("/cli/"))[the CLI
-  reference]. Reading `--status=json` is the right move when a gate is red and the
-question is which input moved:
+  reference]. To list rules that aren't fresh:
 
 ```bash
 mmz --status=json | jq '.rules[] | select(.state != "fresh") | {name, state, missing_output}'
@@ -52,18 +51,20 @@ mmz --status=json | jq '.rules[] | select(.state != "fresh") | {name, state, mis
 
 = Exit codes
 
-Every code means one thing, so branching on `$?` is safe:
+Branch on the action as well as the exit code. For `mmz --is-fresh`, `0` means
+fresh, `1` means at least one selected rule isn't fresh, and `7` means the gate
+selected nothing. Other nonzero codes indicate errors.
 
-- `1` is only ever a `--is-fresh` verdict, never an error.
-- `3` is a strict refusal — the manifest declined to guess.
-- `4` is a manifest problem, and is the one case no setting relaxes.
-- `5` and `6` both mean a run happened and deliberately left no record: a
-  declared output was missing, or a probe failed.
-- `7` is a gate that selected no rule — a tag nothing carries, most often. It is
-  not a stale build and not a passing one; it is a gate asking about nothing.
+A wrapped command can return the same numbers. For example, `mmz cargo test`
+can exit `1` because the command failed. Check stderr before interpreting a
+nonzero exit as an error from `mmz` itself:
 
-An agent should treat `4`, `5`, `6` and `7` as "fix the cause", never as
-"retry".
+- `3`: no matching rule or no inputs under the current `strict` policy.
+- `4`: missing or invalid manifest.
+- `5`: the command succeeded but a declared output was missing. No new record
+  was written.
+- `6`: a probe failed before the wrapped command could start. `--status` and
+  `--is-fresh` can also fail here because they evaluate probes.
 
 = Recording a pass
 
@@ -78,7 +79,7 @@ it usable in a hook or at the end of a task.
 
 ```bash
 mmz just check            # runs, or skips if already fresh; records on success
-mmz --is-fresh --tag gate # asserts, runs nothing, exits 1 if any gate is stale
+mmz --is-fresh --tag gate # checks freshness without rerunning the gated commands
 ```
 
 = Adding a rule

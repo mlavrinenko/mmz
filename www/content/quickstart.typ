@@ -103,9 +103,8 @@ Run `mmz ./bin/report.sh` to generate the report, then `mmz --status`:
 
 #transcript("status.txt")
 
-`--status` is read-only: it resolves and compares, and runs nothing. When a rule
-is stale and you want to know _which_ input moved, `--status=json` carries every
-resolved input, its hash, and what the record saw.
+`--status` checks the inputs, including `jq --version`, without running either
+script. Use `--status=json` for the current file hashes and the cached digest.
 
 = Next
 

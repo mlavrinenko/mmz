@@ -32,8 +32,8 @@ std::process::exit(mmz::run(&argv, std::path::Path::new("."))?.into());
 
 `mmz::run` does what the prefix does: find the manifest (`MMZ_CONFIG` when set,
 otherwise the nearest one above `cwd`), match `argv` to a rule, resolve and hash
-its inputs, and either return the recorded exit code without running anything or
-run the command and record the result on success. A caller that has its own
+its inputs (including probes), then skip a fresh command or run it and record
+its result. A caller that has its own
 manifest path uses `mmz::run_with_config` with an `mmz::config::Config`.
 
 = The rest of the surface

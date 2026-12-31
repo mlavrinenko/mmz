@@ -79,12 +79,11 @@
     ],
   ),
   "--status=json": (
-    summary: [The same report as JSON, with every resolved input, its hash, and
-      what the cached record saw.],
+    summary: [The same report as JSON, with current file hashes and the cached
+      digest.],
     detail: [
-      This is the form to reach for when a rule is stale and the question is
-      _which input moved_: the resolved set and the recorded set are both in
-      there, so a diff is a `jq` away.
+      To spot a changed probe, compare the top-level `probes` map with the
+      rule's `cached.probes`. Individual file hashes aren't cached.
     ],
   ),
   "--status=json-schema": (
@@ -92,8 +91,8 @@
       validate what it parses.],
   ),
   "--is-fresh": (
-    summary: [Assert freshness without running anything: exit 0 when fresh,
-      exit 1 when not.],
+    summary: [Check freshness without running wrapped commands. Probes still
+      run. Exit 0 when fresh, 1 when not.],
     detail: [
       The inverse of wrapping. `mmz <command>` runs a stale command;
       `mmz --is-fresh -- <command>` refuses it. With no command it gates every
