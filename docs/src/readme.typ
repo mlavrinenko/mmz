@@ -32,7 +32,10 @@
   src: "https://img.shields.io/crates/l/mmz.svg",
   alt: "License: MIT",
 ))]
-#link("CONTRIBUTING.md")[Contributing]
+#link("CONTRIBUTING.md")[#html.elem("img", attrs: (
+  src: "https://img.shields.io/badge/contributions-welcome-brightgreen.svg",
+  alt: "Contributions welcome",
+))]
 
 Skip a command if its inputs haven't changed since its last successful run.
 
