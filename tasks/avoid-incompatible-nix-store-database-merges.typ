@@ -30,7 +30,7 @@
     ),
   ),
   assignee: "agent",
-  status: proposed(2027, 1, 1),
+  status: done(2027, 1, 1),
 )
 
 == Problem
