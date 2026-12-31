@@ -30,7 +30,11 @@
     ),
   ),
   assignee: "agent",
-  status: wip(2026, 12, 31),
+  status: done(
+    2026,
+    12,
+    31,
+  )[v0.18.0 is tagged, published to crates.io, and released with all 10 target/flavour binaries; Release workflow attempt 5 succeeded.],
 )
 
 == Problem
@@ -61,3 +65,7 @@
 == Dogfood
 
 The pushed release tag runs the same check gate, builds both binary flavours for all configured targets, and publishes the crate and GitHub assets.
+
+== Verification
+
+https://github.com/mlavrinenko/mmz/actions/runs/53009673699
