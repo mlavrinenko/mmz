@@ -12,6 +12,7 @@
 // has a hand-written note, so a lookup here can never fail at build time.
 
 #import "ui.typ": capture
+#import "site.typ": MARKDOWN
 #import "cli-notes.typ": cli-notes
 #import "exit-code-notes.typ": exit-code-notes
 
@@ -88,17 +89,26 @@
 #let STATUS_SCHEMA = json("../generated/status-schema.json")
 #let states = STATUS_SCHEMA.properties.rules.items.properties.state
 
-#let exit-code-table = table(
-  columns: 2,
-  table.header([Code], [Meaning]),
-  ..exit-codes
-    .map(c => (
-      raw(c),
-      {
-        let note = exit-code-notes.at(c)
-        note.meaning
-        if "detail" in note { note.detail }
-      },
-    ))
-    .flatten(),
-)
+// A Markdown table cell cannot hold a multi-paragraph explanation.
+#let exit-code-table = if MARKDOWN {
+  for code in exit-codes {
+    let note = exit-code-notes.at(code)
+    par([#raw(code): #note.meaning])
+    if "detail" in note { par(note.detail) }
+  }
+} else {
+  table(
+    columns: 2,
+    table.header([Code], [Meaning]),
+    ..exit-codes
+      .map(c => (
+        raw(c),
+        {
+          let note = exit-code-notes.at(c)
+          note.meaning
+          if "detail" in note { note.detail }
+        },
+      ))
+      .flatten(),
+  )
+}

@@ -148,6 +148,14 @@ fn init_writes_a_manifest_then_refuses_to_clobber() {
 }
 
 #[test]
+fn init_leaves_commands_unconfigured_even_in_a_rust_project() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    fs::write(dir.path().join("Cargo.toml"), "[workspace]\n").expect("write manifest");
+    mmz(dir.path()).arg("--init").assert().success();
+    mmz(dir.path()).arg("--is-fresh").assert().code(7);
+}
+
+#[test]
 fn prune_drops_records_for_removed_rules() {
     let dir = tempfile::tempdir().expect("tempdir");
     write_project(dir.path());

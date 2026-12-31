@@ -5,11 +5,9 @@
 // (docs/src/**/*.typ) skips it via the same zero-match check it uses for any
 // future non-source helper under docs/src/.
 //
-// A docs/src source is a SEPARATE render path from the www/content/*.typ docs
-// site pages: those open with `#show: page.with(...)` and target HTML — neither
-// typlite understands, and typlite errors on the `set document(...)` a `page`
-// show rule issues. A docs/src source is plain Typst with no page show rule, so
-// typlite can walk it on its own.
+// A docs/src source is plain Typst with no page show rule. The docs site uses
+// www/generate-md.sh instead: it passes `--input markdown=1` to render each
+// www/content page without tola's HTML layout.
 //
 // Being a separate render path is also why a cross-link INTO the docs site is
 // the one thing a source must never hand-type. Nothing in this repo resolves an

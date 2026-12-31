@@ -1,6 +1,6 @@
 #import "../utils/page.typ": page
-#import "../utils/ui.typ": callout, listing, schema-url, transcript
-#import "../utils/site.typ": PKG_VERSION, u
+#import "../utils/ui.typ": callout, listing, transcript
+#import "../utils/site.typ": PKG_VERSION, REPO, u
 
 #let meta = (
   route: "/quickstart/",
@@ -57,34 +57,26 @@ Run `mmz --init` in the root of the project you want to memoize:
 
 #transcript("init.txt")
 
-Two files, both under one directory. The manifest is tracked; the `.gitignore`
-beside it ignores the cache, so your project gains one entry and its root
-`.gitignore` stays untouched.
+The new `.mmz/config.yaml` has no rules. Fill in `scopes` and `commands` for
+your project. The other file, `.mmz/.gitignore`, keeps the cache out of Git.
 
 #listing("init-config.yaml", lang: "yaml")
 
-The `$schema` line is pinned to the `v#PKG_VERSION` tag — the version of mmz
-that wrote it, not `main` — so a project keeps validating against the schema its
-mmz was built for even when two projects pin different versions. Editors that
-honour `yaml-language-server` will complete and validate the file as you type.
+The `$schema` line pins the schema to #raw("v" + PKG_VERSION), the version that
+wrote the file. Editors with `yaml-language-server` can complete and validate
+it as you type.
 
 = Declare a rule
 
-A rule is a command plus the inputs it depends on. Inputs are named scopes of
-globs, declared once and referenced by as many rules as need them:
+A rule pairs a command with its inputs. To try one, open
+#link(REPO + "/tree/main/examples/demo")[`examples/demo`] in a checkout of the
+repository. You'll need `sh` and `jq`. Skip `--init` here: the demo already
+has this `.mmz/config.yaml`:
 
-```yaml
-scopes:
-  rust: ["**/*.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+#listing("demo-config.yaml", lang: "yaml")
 
-commands:
-  - name: cargo test
-    inputs: [rust]
-```
-
-`name` is both the matcher and the cache identity. It matches by token prefix,
-so this rule covers `cargo test` and `cargo test --workspace` alike, but not
-`cargo build`.
+Both commands depend on the JSON files, the shell scripts and the version of
+`jq`. Only `./bin/report.sh` needs to leave a file behind.
 
 #callout("warn")[
   The one thing to get right: a rule's scopes must cover every file any matching
@@ -94,23 +86,20 @@ so this rule covers `cargo test` and `cargo test --workspace` alike, but not
 
 = Run it twice
 
-Wrap the command wherever memoization is wanted — a Justfile recipe line, a
-shell, a git hook. The first run does the work:
+Run `mmz ./bin/validate.sh` from `examples/demo`. The first run checks the data:
 
 #transcript("run-cold.txt")
 
-The second does not:
+Run the same command again:
 
 #transcript("run-warm.txt")
 
-Nothing ran. `mmz` resolved the rule's inputs, hashed them, found the digest
-identical to the one the last successful run recorded, printed the `on_hit`
-note, and exited 0.
+The files and `jq` version haven't changed, so the validation script is
+skipped. A change to either would trigger another run.
 
-Touch any file in the `data` or `bin` scopes — or upgrade `jq`, which the
-manifest's probe pins — and the next run does the work again.
+= Check the status
 
-= See what it is standing on
+Run `mmz ./bin/report.sh` to generate the report, then `mmz --status`:
 
 #transcript("status.txt")
 

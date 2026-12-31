@@ -55,11 +55,11 @@
     summary: [Scaffold `.mmz/config.yaml` and `.mmz/.gitignore` in the current
       directory.],
     detail: [
-      Refuses to overwrite an existing manifest (exit 2). Everything mmz needs
-      lives under the one `.mmz/` directory: the tracked config, plus a
-      `.gitignore` that ignores the cache — so a project gains one entry and its
-      root `.gitignore` stays untouched. With `--config` or `MMZ_CONFIG`, the
-      starter manifest is written at that path instead, creating its parent
+      The new config has no rules. Fill in `scopes` and `commands` before
+      wrapping a command. The cache is ignored by `.mmz/.gitignore`, leaving
+      the root `.gitignore` untouched. An existing manifest is never overwritten
+      (exit 2). With `--config` or `MMZ_CONFIG`, the starter manifest is
+      written at that path instead, creating its parent
       directory when needed; the cache `.gitignore` still sits under `.mmz` at
       the project root the manifest defines.
     ],

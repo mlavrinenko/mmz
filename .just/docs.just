@@ -50,15 +50,15 @@ gen:
     bash www/generate.sh
     bash www/generate-facts.sh
 
-# Build the documentation site (www/ -> www/public/mmz) with tola, then index
-# the built HTML with Pagefind (bundle -> public/mmz/pagefind/). gen runs first
-# so the injected transcripts reflect the current binary.
+# tola replaces the output directory. Write Markdown after indexing the HTML.
 
-[doc("Build the docs site and index it with Pagefind")]
+[doc("Build and index the docs site, including Markdown copies and llms.txt")]
 [group("docs")]
 [working-directory("www")]
 build: gen
-    tola build && pagefind --site public/mmz --silent
+    tola build
+    pagefind --site public/mmz --silent
+    bash generate-md.sh
 
 [doc("Serve the docs locally with hot reload (no search index)")]
 [group("docs")]
@@ -73,8 +73,8 @@ serve: gen
 [group("docs")]
 [group("gate")]
 [working-directory("www")]
-check: gen
-    tola build && pagefind --site public/mmz --silent && tola validate
+check: build
+    tola validate
 
 # Render docs/src/*.typ to the Markdown each source declares (README.md,
 # AGENTS.md, CONTRIBUTING.md, docs/contributing/*.md) with typlite. See

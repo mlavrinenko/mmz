@@ -62,9 +62,8 @@
     pointing at no page.
   ],
   "docs-check": [
-    Builds the docs site and validates every internal link and asset reference.
-    A cross-page link is a string until something resolves it; this is the
-    something.
+    Builds and indexes the site, renders a Markdown copy of every page and
+    checks internal links and assets.
   ],
   "docs-md-check": [
     Fails when a committed `README.md`, `AGENTS.md`, `CONTRIBUTING.md` or

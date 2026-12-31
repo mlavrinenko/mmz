@@ -122,5 +122,6 @@
 #let entry-prose(entry) = {
   heading(level: 2, raw(entry.key))
   par(entry.description)
+  parbreak()
   entry.note
 }

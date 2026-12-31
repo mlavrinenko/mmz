@@ -16,17 +16,15 @@ So: **a doc states a fact by reading it**. If a fact exists in a file the build 
 
 ## The two render paths
 
-They share the generated facts and nothing else, and mixing them up is what trips people.
-
 |  | Docs site | Root Markdown |
 | --- | --- | --- |
 | Sources | `www/content/*.typ` | `docs/src/*.typ` |
-| Renderer | tola (HTML) | typlite (Markdown) |
+| Renderer | tola (HTML) and typlite (Markdown) | typlite (Markdown) |
 | Entry | `#show: page.with(..meta)` | a `<mmz-md>` metadata block |
 | Output | `www/public/mmz/` | the path each source declares |
 | Gate | `just docs check` | `just docs md-check` |
 
-A source cannot be both. A content page carries a tola `page` show rule that typlite cannot parse; a docs/src source is plain Typst that tola has no route for. Shared prose belongs in a helper module both can import — `gate-notes.typ` is the working example, imported by the site and by CONTRIBUTING.md’s source.
+After tola builds the site, `www/generate-md.sh` renders each page again with `--input markdown=1`. This skips the HTML layout and makes `u()` link to the other Markdown copies. Each `index.md` sits beside its `index.html`. `llms.txt` lists them all in sidebar order. Neither output is committed.
 
 ## The generators
 

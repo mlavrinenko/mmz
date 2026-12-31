@@ -10,8 +10,8 @@
 # www/utils/site.typ's GROUPS, refuses a duplicate order within a group, and
 # writes the pages in that order. The sidebar renders from it, docs/src/lib.typ's
 # `www-link` resolves an absolute docs URL against it, and the README's page
-# list reads its groups and summaries. A page renamed, re-summarised or moved
-# therefore lands everywhere with no second edit.
+# list and the site's llms.txt follow the same group order. A page renamed or
+# moved therefore lands everywhere with no second edit.
 #
 # Called by www/generate.sh, AFTER its generate-facts.sh call, inside the lock
 # that script already holds. The ordering is not negotiable: querying a page's

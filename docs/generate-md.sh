@@ -19,8 +19,8 @@
 # share target/www-generated.lock.
 #
 # typlite (nixpkgs' tinymist, `$out/bin/typlite`; see flake.nix for the pin) is a
-# render path SEPARATE from the www/content/*.typ docs site — those pages carry a
-# tola `page` show rule and templates typlite cannot parse. Every constraint
+# render path separate from the docs site, where www/generate-md.sh passes
+# --input markdown=1 to bypass the tola layout. Every constraint
 # typlite imposes on a source (the `<h1>` workaround, the silently-stripped
 # `<p>`/`<div>`/`<span>`, the raw-span line-break trap) is argued in
 # docs/src/lib.typ's header and in docs/contributing/generated-docs.md — read

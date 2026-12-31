@@ -134,6 +134,7 @@ groups:
       # same pipeline and documented in the same file: it is the producer of the
       # one committed fact the generators only republish.
       - www/measure-sizes.sh
+      - www/generate-md.sh
       - docs/generate-md.sh
       - .just/scripts/check-capture-paths.sh
       - .just/scripts/check-doc-coverage.sh

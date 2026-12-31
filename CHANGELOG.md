@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `mmz --init` now starts with empty `scopes` and `commands` instead of a
+  `cargo test` rule. Existing configs are unchanged.
+
 ## [0.17.0] - 2026-12-17
 
 ### Added

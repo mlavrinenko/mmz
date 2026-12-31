@@ -20,9 +20,7 @@
 // tola reads (title, summary) and the meta dict layout() renders the <h1>, the
 // lede and the home-page branch from.
 
-#import "../templates/tola.typ": wrap-page
-#import "../templates/base.typ": base
-#import "../templates/layout.typ": layout, make-head
+#import "site.typ": MARKDOWN
 
 #let _resolve(meta) = {
   if "route" not in meta {
@@ -39,9 +37,28 @@
   out
 }
 
-#let page = wrap-page(
-  base: base,
-  head: make-head,
-  view: (body, m) => layout(body, meta: m),
-  transform-meta: _resolve,
-)
+// typlite maps `=` to `##`. The generator turns the leading h1 into `#`.
+#let _md-page(body, ..args) = {
+  // typlite can merge adjacent paragraphs and falls back to HTML for terms.
+  show parbreak: it => par[]
+  show terms: it => list(..it.children.map(
+    item => [#item.term: #item.description],
+  ))
+  let meta = args.named()
+  html.elem("h1", meta.title)
+  parbreak()
+  par(meta.summary)
+  body
+}
+
+#let page = if MARKDOWN { _md-page } else {
+  import "../templates/tola.typ": wrap-page
+  import "../templates/base.typ": base
+  import "../templates/layout.typ": layout, make-head
+  wrap-page(
+    base: base,
+    head: make-head,
+    view: (body, m) => layout(body, meta: m),
+    transform-meta: _resolve,
+  )
+}

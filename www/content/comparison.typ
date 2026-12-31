@@ -1,5 +1,5 @@
 #import "../utils/page.typ": page
-#import "../utils/ui.typ": callout
+#import "../utils/ui.typ": callout, el
 #import "../utils/site.typ": u
 
 #let meta = (
@@ -18,7 +18,7 @@
 // capability, amber = partial or indirect, grey = none. A column that scored
 // itself green on a row it does not really own would make the whole table
 // unreadable as evidence.
-#let cap(level, body) = html.elem(
+#let cap(level, body) = el(
   "span",
   attrs: (class: "cap cap-" + level),
   body,
@@ -30,7 +30,7 @@
 `mmz` is not a build system, and most of what follows is about which tool you
 should be using instead of — or alongside — it.
 
-#html.elem(
+#el(
   "div",
   attrs: (class: "matrix"),
   table(

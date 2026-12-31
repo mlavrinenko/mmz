@@ -44,7 +44,6 @@
   if parts.len() < 2 { "" } else { "/" + parts.slice(1).join("/") }
 }
 #let PREFIX = _url-path(SITE_URL)
-#let u(path) = PREFIX + path
 
 #let SITE = (
   title: "mmz",
@@ -65,3 +64,13 @@
 // layout.typ -> this file -> this artifact, so the artifact has to exist, even
 // empty, before the query that fills it.
 #let PAGES = json("../generated/site-pages.json").pages
+
+// A Markdown page can be read outside the site, so give it absolute links
+// to the other copies. The manifest is complete by the time typlite runs.
+#let MARKDOWN = sys.inputs.at("markdown", default: "") == "1"
+#let u(route) = if MARKDOWN {
+  assert(route in PAGES, message: "unknown Markdown page: " + route)
+  SITE_URL + route + "index.md"
+} else {
+  PREFIX + route
+}
